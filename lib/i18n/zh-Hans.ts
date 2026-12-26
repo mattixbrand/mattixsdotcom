@@ -4,7 +4,7 @@ const zhHans: Dictionary = {
   meta: {
     shortBio: "影像作者与软件工程师",
     tagline: "影片、一部小说，以及可委托的软件工作。",
-    description: "Mattix 发布影片，在起点中文网连载小说，并承接咨询与编程。办公室位于柬埔寨大金欧与香港九龙。",
+    description: "Mattix 发布影片、小说的 AI 视频（YouTube），并承接咨询与编程。办公室位于柬埔寨大金欧与香港九龙。",
   },
   nav: {
     films: "影片",
@@ -32,11 +32,11 @@ const zhHans: Dictionary = {
     nowPlaying: "正在播放",
     emptyFilms: "新影片会显示在这里。",
     emptyHint: "频道列表每小时检查一次。",
-    readNovel: "阅读小说",
+    readNovel: "观看小说",
     connectLead: "目前实际在用的频道。",
     about: "关于",
     aboutBody: [
-      "我从经过的地方拍摄影片，并在起点连载一部小说。",
+      "我从经过的地方拍摄影片，并在 YouTube 发布小说的 AI 视频。",
       "我也做咨询和写软件：规划、编程，以及系统上线之后的维护。",
     ],
     connect: "链接",
@@ -60,7 +60,11 @@ const zhHans: Dictionary = {
     title: "影片",
     lead: "Mattix 频道的新上传。每张卡片都会在 YouTube 打开。",
   },
-  novel: { body: "小说发布在起点中文网。按钮会打开书籍页面。", open: "在起点打开" },
+  novel: {
+    body: "小说的 AI 视频发布在 YouTube 频道。最新一集可在本页播放。",
+    open: "打开频道",
+    empty: "新的小说视频会显示在这里。",
+  },
   donate: {
     eyebrow: "支持",
     title: "金额由你决定。",
@@ -208,15 +212,15 @@ const zhHans: Dictionary = {
         {
           heading: "适用范围",
           paragraphs: [
-            "本条款适用于 Mattix 的公开页面：影片、小说链接、服务说明和支持页。Mattix 是个人执业，办公室位于柬埔寨大金欧和香港九龙。",
+            "本条款适用于 Mattix 的公开页面：影片、小说视频、服务说明和支持页。Mattix 是个人执业，办公室位于柬埔寨大金欧和香港九龙。",
             "如果你委托 Mattix 做咨询或编程，适用专业服务条款。捐赠不是服务合同。",
           ],
         },
         {
           heading: "使用本站",
           paragraphs: [
-            "你可以阅读页面、观看链接影片，并前往 YouTube、起点、社交账号和支付服务。请勿滥用本站、试图破坏本站，或通过联系表发送违法内容。",
-            "影片页面在 YouTube 打开。小说在起点打开。那些服务有自己的条款。",
+            "你可以阅读页面、观看影片和小说视频，并前往 YouTube、社交账号和支付服务。请勿滥用本站、试图破坏本站，或通过联系表发送违法内容。",
+            "影片和小说视频从 YouTube 播放。卡片也可以在 YouTube 打开。那些服务有自己的条款。",
           ],
         },
         {
@@ -236,7 +240,7 @@ const zhHans: Dictionary = {
         {
           heading: "知识产权",
           paragraphs: [
-            "除非页面另有说明，本站文字、版式和 Mattix 名称归 Mattix 所有。视频仍在 YouTube。小说仍在起点。请勿复制本站并当作你自己的网站。",
+            "除非页面另有说明，本站文字、版式和 Mattix 名称归 Mattix 所有。YouTube 视频，包括小说视频，仍在 YouTube。请勿复制本站并当作你自己的网站。",
           ],
         },
         {

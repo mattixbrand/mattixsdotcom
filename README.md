@@ -1,6 +1,6 @@
 # Mattix
 
-Personal site for films, the Qidian novel, channel support, and IT services. Edit public content in `lib/site.ts`. No payment API keys are required.
+Personal site for films, the novel videos, channel support, and IT services. Edit public content in `lib/site.ts`. No payment API keys are required.
 
 ## Run
 
@@ -16,7 +16,7 @@ Open http://localhost:3000.
 `lib/site.ts`
 
 - `youtube.channelId` — the films page reads the public channel feed.
-- `novel.title` and `novel.url` — the Qidian book page.
+- `novel.channelId` and `novel.youtube` — the novel video channel. The novel page reads that channel the same way the films page reads the brand channel.
 - `social` — full profile URLs for YouTube, Facebook, Instagram, TikTok, X, Threads, Telegram, WhatsApp, WeChat, Discord, Twitch, LinkedIn, and GitHub. Empty entries stay visible on the Connect grid and become links once a URL is set.
 - `email` and `personalEmail` — both receive the contact form.
 - `donations.links` — PayPal and Revolut accept a username or a full `href`. Payoneer, ABA, Binance, Coinbase, and Ko-fi use a payment link.

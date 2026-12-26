@@ -5,7 +5,7 @@ const it: Dictionary = {
     shortBio: "Vlogger e ingegnere del software",
     tagline: "Film, un romanzo e software su incarico.",
     description:
-      "Mattix pubblica film, un romanzo su Qidian e prende incarichi di consulenza e programmazione. Uffici a Ta Khmau, in Cambogia, e a Kowloon, Hong Kong.",
+      "Mattix pubblica film, video IA del romanzo su YouTube e prende incarichi di consulenza e programmazione. Uffici a Ta Khmau, in Cambogia, e a Kowloon, Hong Kong.",
   },
   nav: {
     films: "Film",
@@ -38,11 +38,11 @@ const it: Dictionary = {
     nowPlaying: "In riproduzione",
     emptyFilms: "I nuovi film compariranno qui.",
     emptyHint: "Il feed del canale viene controllato ogni ora.",
-    readNovel: "Leggi il romanzo",
+    readNovel: "Guarda il romanzo",
     connectLead: "I canali davvero in uso.",
     about: "Chi siamo",
     aboutBody: [
-      "Pubblico film dei luoghi che attraverso, e un romanzo su Qidian.",
+      "Pubblico film dei luoghi che attraverso, e video IA del romanzo su YouTube.",
       "Faccio anche consulenza e scrivo software: pianificazione, programmazione, e tenere un sistema in funzione dopo il rilascio.",
     ],
     connect: "Collegamenti",
@@ -68,8 +68,9 @@ const it: Dictionary = {
     lead: "I nuovi caricamenti del canale Mattix. Ogni scheda si apre su YouTube.",
   },
   novel: {
-    body: "Il romanzo è pubblicato su Qidian. Il pulsante apre la pagina del libro.",
-    open: "Apri su Qidian",
+    body: "I video IA del romanzo sono pubblicati sul canale YouTube. L'ultimo episodio si vede in questa pagina.",
+    open: "Apri il canale",
+    empty: "I nuovi video del romanzo compariranno qui.",
   },
   donate: {
     eyebrow: "Sostegno",
@@ -229,15 +230,15 @@ const it: Dictionary = {
         {
           heading: "A chi si applicano",
           paragraphs: [
-            "Queste condizioni coprono le pagine pubbliche di Mattix: film, link del romanzo, descrizioni dei servizi e pagina di sostegno. Mattix è una pratica personale, con uffici a Ta Khmau, in Cambogia, e a Kowloon, Hong Kong.",
+            "Queste condizioni coprono le pagine pubbliche di Mattix: film, video del romanzo, descrizioni dei servizi e pagina di sostegno. Mattix è una pratica personale, con uffici a Ta Khmau, in Cambogia, e a Kowloon, Hong Kong.",
             "Se incarichi Mattix per consulenza o programmazione, si applicano le condizioni di servizio professionale. Una donazione non è un contratto di prestazione.",
           ],
         },
         {
           heading: "Uso del sito",
           paragraphs: [
-            "Puoi leggere le pagine, guardare i film collegati e seguire i link a YouTube, Qidian, gli account social e i servizi di pagamento. Non abusare del sito, non tentare di romperlo e non inviare materiale illecito dal modulo.",
-            "Le pagine dei film si aprono su YouTube. Il romanzo si apre su Qidian. Quei servizi hanno le proprie condizioni.",
+            "Puoi leggere le pagine, guardare i film e i video del romanzo, e seguire i link a YouTube, gli account social e i servizi di pagamento. Non abusare del sito, non tentare di romperlo e non inviare materiale illecito dal modulo.",
+            "I film e i video del romanzo si vedono da YouTube. Le schede possono anche aprirsi su YouTube. Quei servizi hanno le proprie condizioni.",
           ],
         },
         {
@@ -257,7 +258,7 @@ const it: Dictionary = {
         {
           heading: "Proprietà intellettuale",
           paragraphs: [
-            "Testi, impaginazione e nome Mattix su questo sito appartengono a Mattix, salvo diversa indicazione. I video restano su YouTube. Il romanzo resta su Qidian. Non copiare il sito per presentarlo come tuo.",
+            "Testi, impaginazione e nome Mattix su questo sito appartengono a Mattix, salvo diversa indicazione. I video YouTube, compresi quelli del romanzo, restano su YouTube. Non copiare il sito per presentarlo come tuo.",
           ],
         },
         {

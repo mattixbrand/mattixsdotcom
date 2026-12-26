@@ -10,7 +10,7 @@ const pages: {
 }[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/videos", changeFrequency: "daily", priority: 0.9 },
-  { path: "/novel", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/novel", changeFrequency: "daily", priority: 0.8 },
   { path: "/services", changeFrequency: "monthly", priority: 0.8 },
   { path: "/contact", changeFrequency: "yearly", priority: 0.6 },
   { path: "/donate", changeFrequency: "monthly", priority: 0.5 },
@@ -25,6 +25,7 @@ function pageUrl(locale: string, path: string) {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let clips: NonNullable<MetadataRoute.Sitemap[number]["videos"]> = [];
+  let novelClips: NonNullable<MetadataRoute.Sitemap[number]["videos"]> = [];
   try {
     const films = await getHomeFilms();
     const list = films.president ? [...films.videos, films.president] : films.videos;
@@ -33,8 +34,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       thumbnail_loc: video.thumbnail,
       description: video.title,
     }));
+    novelClips = films.novelVideos.slice(0, 12).map((video) => ({
+      title: video.title,
+      thumbnail_loc: video.thumbnail,
+      description: video.title,
+    }));
   } catch {
     clips = [];
+    novelClips = [];
   }
 
   return pages.flatMap((page) =>
@@ -50,6 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: page.priority,
         alternates: { languages },
         ...(page.path === "/videos" && clips.length > 0 ? { videos: clips } : {}),
+        ...(page.path === "/novel" && novelClips.length > 0 ? { videos: novelClips } : {}),
       };
     }),
   );

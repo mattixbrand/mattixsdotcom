@@ -4,7 +4,7 @@ const zhHant: Dictionary = {
   meta: {
     shortBio: "影像作者與軟體工程師",
     tagline: "影片、一部小說，以及可委託的軟體工作。",
-    description: "Mattix 發布影片，在起點中文網連載小說，並承接諮詢與程式工作。辦公室位於柬埔寨大金歐與香港九龍。",
+    description: "Mattix 發布影片、小說的 AI 影片（YouTube），並承接諮詢與程式工作。辦公室位於柬埔寨大金歐與香港九龍。",
   },
   nav: {
     films: "影片",
@@ -32,11 +32,11 @@ const zhHant: Dictionary = {
     nowPlaying: "正在播放",
     emptyFilms: "新影片會顯示在這裡。",
     emptyHint: "頻道列表每小時檢查一次。",
-    readNovel: "閱讀小說",
+    readNovel: "觀看小說",
     connectLead: "目前實際在用的頻道。",
     about: "關於",
     aboutBody: [
-      "我從經過的地方拍攝影片，並在起點連載一部小說。",
+      "我從經過的地方拍攝影片，並在 YouTube 發布小說的 AI 影片。",
       "我也做諮詢和寫軟體：規劃、程式，以及系統上線之後的維護。",
     ],
     connect: "連結",
@@ -60,7 +60,11 @@ const zhHant: Dictionary = {
     title: "影片",
     lead: "Mattix 頻道的新上傳。每張卡片都會在 YouTube 開啟。",
   },
-  novel: { body: "小說發布在起點中文網。按鈕會開啟書籍頁面。", open: "在起點開啟" },
+  novel: {
+    body: "小說的 AI 影片發布在 YouTube 頻道。最新一集可在本頁播放。",
+    open: "開啟頻道",
+    empty: "新的小說影片會顯示在這裡。",
+  },
   donate: {
     eyebrow: "支持",
     title: "金額由你決定。",
@@ -208,15 +212,15 @@ const zhHant: Dictionary = {
         {
           heading: "適用範圍",
           paragraphs: [
-            "本條款適用於 Mattix 的公開頁面：影片、小說連結、服務說明和支持頁。Mattix 是個人執業，辦公室位於柬埔寨大金歐和香港九龍。",
+            "本條款適用於 Mattix 的公開頁面：影片、小說影片、服務說明和支持頁。Mattix 是個人執業，辦公室位於柬埔寨大金歐和香港九龍。",
             "如果你委託 Mattix 做諮詢或程式，適用專業服務條款。捐贈不是服務合約。",
           ],
         },
         {
           heading: "使用本站",
           paragraphs: [
-            "你可以閱讀頁面、觀看連結影片，並前往 YouTube、起點、社交帳號和支付服務。請勿濫用本站、試圖破壞本站，或透過聯絡表發送違法內容。",
-            "影片頁面在 YouTube 開啟。小說在起點開啟。那些服務有自己的條款。",
+            "你可以閱讀頁面、觀看影片和小說影片，並前往 YouTube、社交帳號和支付服務。請勿濫用本站、試圖破壞本站，或透過聯絡表發送違法內容。",
+            "影片和小說影片從 YouTube 播放。卡片也可以在 YouTube 開啟。那些服務有自己的條款。",
           ],
         },
         {
@@ -236,7 +240,7 @@ const zhHant: Dictionary = {
         {
           heading: "知識產權",
           paragraphs: [
-            "除非頁面另有說明，本站文字、版式和 Mattix 名稱歸 Mattix 所有。影片仍在 YouTube。小說仍在起點。請勿複製本站並當作你自己的網站。",
+            "除非頁面另有說明，本站文字、版式和 Mattix 名稱歸 Mattix 所有。YouTube 影片，包括小說影片，仍在 YouTube。請勿複製本站並當作你自己的網站。",
           ],
         },
         {

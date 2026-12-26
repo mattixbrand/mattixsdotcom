@@ -152,7 +152,9 @@ async function readChannelPage(channelId: string) {
   const handle =
     channelId === site.president.channelId
       ? handleFrom(site.president.youtube)
-      : handleFrom(site.social.find((item) => item.id === "youtube")?.href ?? "");
+      : channelId === site.novel.channelId
+        ? handleFrom(site.novel.youtube)
+        : handleFrom(site.social.find((item) => item.id === "youtube")?.href ?? "");
   const page = handle || `channel/${channelId}`;
   const html = await readText(`https://www.youtube.com/${page}/videos`);
   if (!html) return [];
@@ -238,10 +240,15 @@ export async function getVideoShelf() {
   return { videos, featured };
 }
 
+export async function getNovelVideos() {
+  return loadChannel(site.novel.channelId);
+}
+
 export async function getHomeFilms() {
-  const [brand, president] = await Promise.all([
+  const [brand, president, novel] = await Promise.all([
     loadChannel(site.youtube.channelId),
     loadChannel(site.president.channelId),
+    loadChannel(site.novel.channelId),
   ]);
   const featuredId = site.youtube.featuredVideoId.trim();
   const featured = featuredId
@@ -253,5 +260,11 @@ export async function getHomeFilms() {
       })
     : (brand[0] ?? null);
 
-  return { videos: brand, featured, president: president[0] ?? null };
+  return {
+    videos: brand,
+    featured,
+    president: president[0] ?? null,
+    novel: novel[0] ?? null,
+    novelVideos: novel,
+  };
 }

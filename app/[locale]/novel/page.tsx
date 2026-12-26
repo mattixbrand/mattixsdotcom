@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { EmptyFilms, VideoCard, VideoFrame } from "@/components/Videos";
 import { getDictionary } from "@/lib/i18n";
-import { isLocale } from "@/lib/i18n/config";
+import { isLocale, localeTags } from "@/lib/i18n/config";
 import { site } from "@/lib/site";
+import { getNovelVideos } from "@/lib/youtube";
 
 export async function generateMetadata({
   params,
@@ -18,20 +20,30 @@ export default async function NovelPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
-  const novel = site.novel;
+  const videos = await getNovelVideos();
+  const featured = videos[0] ?? null;
 
   return (
     <main>
       <section className="page-intro">
-        <p className="eyebrow">{novel.platform}</p>
-        <h1>{novel.title}</h1>
-        <p>{novel.logline}</p>
-      </section>
-      <section className="status-card">
+        <p className="eyebrow">{site.novel.platform}</p>
+        <h1>{site.novel.title}</h1>
         <p>{dict.novel.body}</p>
-        <a className="button" href={novel.url} target="_blank" rel="noreferrer">
+        <a className="button" href={site.novel.youtube} target="_blank" rel="noreferrer">
           {dict.novel.open}
         </a>
+      </section>
+      {featured ? <VideoFrame video={featured} nowPlaying={dict.home.nowPlaying} /> : null}
+      <section className="sheet">
+        {videos.length > 0 ? (
+          <div className="video-grid">
+            {videos.map((video) => (
+              <VideoCard key={video.id} video={video} locale={localeTags[locale]} />
+            ))}
+          </div>
+        ) : (
+          <EmptyFilms message={dict.novel.empty} hint={dict.home.emptyHint} />
+        )}
       </section>
     </main>
   );

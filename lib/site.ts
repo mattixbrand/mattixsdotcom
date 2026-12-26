@@ -102,7 +102,7 @@ export const site = {
     },
   ],
   about: [
-    "I publish films from the places I move through, and a novel on Qidian.",
+    "I publish films from the places I move through, and AI videos of the novel on YouTube.",
     "I also consult and write software: planning, programming, and keeping a system running after it ships.",
   ],
   youtube: {
@@ -110,10 +110,11 @@ export const site = {
     featuredVideoId: "",
   },
   novel: {
-    platform: "Qidian",
-    title: "推翻",
-    url: "https://magev6.if.qidian.com/h5/share/book?channel=qidianapp&activityId=bookshare_02&tt=0&tc=0&nc=&nd=&spdt=14&spdid=109&ex1=1044256070&shareUserCode=UwZE3IOO&bookId=1044256070&shareBookType=1&shareSource=2&_trace=qdappsfx&dt=11&did=6",
-    logline: "Mattix Book, published on Qidian.",
+    platform: "YouTube",
+    title: "The River of Time: The Dark Era",
+    youtube: "https://www.youtube.com/@TheRiverofTimeTheDarkEra",
+    channelId: "UCH_c9G3uFzRt6gQGq4xWgJw",
+    logline: "AI videos of the novel, posted on YouTube.",
   },
   social: [
     { id: "youtube", label: "YouTube", href: "https://www.youtube.com/@mattix_brand", handle: "@mattix_brand" },

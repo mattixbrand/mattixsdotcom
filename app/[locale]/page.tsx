@@ -12,7 +12,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
   const dateLocale = localeTags[locale];
-  const { featured, videos, president: presidentFilm } = await getHomeFilms();
+  const { featured, videos, president: presidentFilm, novel: novelFilm } = await getHomeFilms();
 
   return (
     <main>
@@ -79,15 +79,38 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         )}
       </section>
 
-      <section className="band">
+      <section className="sheet president">
         <div>
           <p className="eyebrow">{site.novel.platform}</p>
           <h2>{site.novel.title}</h2>
-          <p>{site.novel.logline}</p>
+          <p>{dict.novel.body}</p>
+          <div className="hero-actions">
+            <a className="button" href={localePath(locale, "/novel")}>
+              {dict.home.readNovel}
+            </a>
+            <a className="button ghost" href={site.novel.youtube} target="_blank" rel="noreferrer">
+              {dict.novel.open}
+            </a>
+          </div>
         </div>
-        <a className="button" href={localePath(locale, "/novel")}>
-          {dict.home.readNovel}
-        </a>
+        {novelFilm ? (
+          <figure className="video-frame">
+            <div className="video-embed">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${novelFilm.id}`}
+                title={novelFilm.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+            <figcaption>
+              <span>{dict.home.nowPlaying}</span>
+              <strong>{novelFilm.title}</strong>
+            </figcaption>
+          </figure>
+        ) : (
+          <EmptyFilms message={dict.novel.empty} hint={dict.home.emptyHint} />
+        )}
       </section>
 
       <section className="sheet">

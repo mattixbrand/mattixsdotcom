@@ -5,7 +5,7 @@ const fr: Dictionary = {
     shortBio: "Vlogueur et ingénieur logiciel",
     tagline: "Des films, un roman, et du logiciel sur commande.",
     description:
-      "Mattix publie des films, un roman sur Qidian, et prend des missions de conseil et de programmation. Bureaux à Ta Khmau, au Cambodge, et à Kowloon, à Hong Kong.",
+      "Mattix publie des films, des vidéos IA du roman sur YouTube, et prend des missions de conseil et de programmation. Bureaux à Ta Khmau, au Cambodge, et à Kowloon, à Hong Kong.",
   },
   nav: {
     films: "Films",
@@ -38,11 +38,11 @@ const fr: Dictionary = {
     nowPlaying: "En lecture",
     emptyFilms: "Les nouveaux films apparaîtront ici.",
     emptyHint: "Le flux de la chaîne est vérifié chaque heure.",
-    readNovel: "Lire le roman",
+    readNovel: "Voir le roman",
     connectLead: "Les chaînes réellement utilisées.",
     about: "À propos",
     aboutBody: [
-      "Je publie des films des endroits que je traverse, et un roman sur Qidian.",
+      "Je publie des films des endroits que je traverse, et des vidéos IA du roman sur YouTube.",
       "Je conseille aussi et j'écris des logiciels : la planification, la programmation, et le suivi d'un système après sa mise en ligne.",
     ],
     connect: "Liens",
@@ -68,8 +68,9 @@ const fr: Dictionary = {
     lead: "Les nouvelles vidéos de la chaîne Mattix. Chaque carte s'ouvre sur YouTube.",
   },
   novel: {
-    body: "Le roman est publié sur Qidian. Le bouton ouvre la page du livre.",
-    open: "Ouvrir sur Qidian",
+    body: "Les vidéos IA du roman sont publiées sur la chaîne YouTube. Le dernier épisode se lit sur cette page.",
+    open: "Ouvrir la chaîne",
+    empty: "Les nouvelles vidéos du roman apparaîtront ici.",
   },
   donate: {
     eyebrow: "Soutien",
@@ -229,15 +230,15 @@ const fr: Dictionary = {
         {
           heading: "Qui est concerné",
           paragraphs: [
-            "Ces conditions couvrent les pages publiques de Mattix : films, lien du roman, descriptions de services et page de soutien. Mattix est une pratique personnelle, avec des bureaux à Ta Khmau, au Cambodge, et à Kowloon, à Hong Kong.",
+            "Ces conditions couvrent les pages publiques de Mattix : films, vidéos du roman, descriptions de services et page de soutien. Mattix est une pratique personnelle, avec des bureaux à Ta Khmau, au Cambodge, et à Kowloon, à Hong Kong.",
             "Si vous engagez Mattix pour du conseil ou de la programmation, les conditions de service professionnel s'appliquent. Un don n'est pas un contrat de prestation.",
           ],
         },
         {
           heading: "Utiliser le site",
           paragraphs: [
-            "Vous pouvez lire les pages, regarder les films liés et suivre les liens vers YouTube, Qidian, les comptes sociaux et les services de paiement. N'abusez pas du site, n'essayez pas de le casser et n'envoyez pas de contenu illicite par le formulaire.",
-            "Les pages de films s'ouvrent sur YouTube. Le roman s'ouvre sur Qidian. Ces services ont leurs propres conditions.",
+            "Vous pouvez lire les pages, regarder les films et les vidéos du roman, et suivre les liens vers YouTube, les comptes sociaux et les services de paiement. N'abusez pas du site, n'essayez pas de le casser et n'envoyez pas de contenu illicite par le formulaire.",
+            "Les films et les vidéos du roman se lisent depuis YouTube. Les cartes peuvent aussi s'ouvrir sur YouTube. Ces services ont leurs propres conditions.",
           ],
         },
         {
@@ -257,7 +258,7 @@ const fr: Dictionary = {
         {
           heading: "Propriété intellectuelle",
           paragraphs: [
-            "Les textes, la mise en page et le nom Mattix sur ce site appartiennent à Mattix, sauf mention contraire. Les vidéos restent sur YouTube. Le roman reste sur Qidian. Ne copiez pas le site pour le présenter comme le vôtre.",
+            "Les textes, la mise en page et le nom Mattix sur ce site appartiennent à Mattix, sauf mention contraire. Les vidéos YouTube, y compris celles du roman, restent sur YouTube. Ne copiez pas le site pour le présenter comme le vôtre.",
           ],
         },
         {

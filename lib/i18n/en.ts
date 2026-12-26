@@ -3,7 +3,7 @@ const en = {
     shortBio: "Vlogger and software engineer",
     tagline: "Films, a novel, and software for hire.",
     description:
-      "Mattix publishes films, a novel on Qidian, and takes consulting and programming work. Offices in Ta Khmau, Cambodia and Kowloon, Hong Kong.",
+      "Mattix publishes films, AI videos of the novel on YouTube, and takes consulting and programming work. Offices in Ta Khmau, Cambodia and Kowloon, Hong Kong.",
   },
   nav: {
     films: "Films",
@@ -31,11 +31,11 @@ const en = {
     nowPlaying: "Now playing",
     emptyFilms: "New films will appear here.",
     emptyHint: "The channel feed is checked each hour.",
-    readNovel: "Read the novel",
+    readNovel: "Watch the novel",
     connectLead: "The channels that are actually in use.",
     about: "About",
     aboutBody: [
-      "I publish films from the places I move through, and a novel on Qidian.",
+      "I publish films from the places I move through, and AI videos of the novel on YouTube.",
       "I also consult and write software: planning, programming, and keeping a system running after it ships.",
     ],
     connect: "Connect",
@@ -60,7 +60,11 @@ const en = {
     title: "Films",
     lead: "New uploads from the Mattix channel. Each card opens on YouTube.",
   },
-  novel: { body: "The novel is published on Qidian. The button opens the book page.", open: "Open on Qidian" },
+  novel: {
+    body: "AI videos of the novel are posted on the YouTube channel. The latest episode plays on this page.",
+    open: "Open the channel",
+    empty: "New novel videos will appear here.",
+  },
   donate: {
     eyebrow: "Support",
     title: "Send what you want.",
@@ -218,15 +222,15 @@ const en = {
         {
           heading: "Who this covers",
           paragraphs: [
-            "These terms cover the public pages of Mattix: films, the novel link, service descriptions, and the support page. Mattix is a personal practice with offices in Ta Khmau, Cambodia and Kowloon, Hong Kong.",
+            "These terms cover the public pages of Mattix: films, the novel videos, service descriptions, and the support page. Mattix is a personal practice with offices in Ta Khmau, Cambodia and Kowloon, Hong Kong.",
             "If you hire Mattix for consulting or programming, the professional service terms apply to that work. A donation is not a contract for services.",
           ],
         },
         {
           heading: "Using the site",
           paragraphs: [
-            "You may read the pages, watch the linked films, and follow the links to YouTube, Qidian, social accounts, and payment services. Do not misuse the site, attempt to break it, or send unlawful material through the contact form.",
-            "Film pages open on YouTube. The novel opens on Qidian. Those services have their own terms.",
+            "You may read the pages, watch the linked films and novel videos, and follow the links to YouTube, social accounts, and payment services. Do not misuse the site, attempt to break it, or send unlawful material through the contact form.",
+            "Film pages and novel videos play from YouTube. Cards can also open on YouTube. Those services have their own terms.",
           ],
         },
         {
@@ -246,7 +250,7 @@ const en = {
         {
           heading: "Intellectual property",
           paragraphs: [
-            "The writing, layout, and Mattix name on this site belong to Mattix unless a page says otherwise. YouTube videos remain on YouTube. The novel remains on Qidian. Do not copy the site design or present it as your own.",
+            "The writing, layout, and Mattix name on this site belong to Mattix unless a page says otherwise. YouTube videos, including the novel videos, remain on YouTube. Do not copy the site design or present it as your own.",
           ],
         },
         {
