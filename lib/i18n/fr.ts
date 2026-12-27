@@ -50,7 +50,7 @@ const fr: Dictionary = {
     connectPerson: "En personne",
     prices: "Tarifs de départ publiés",
     supportEyebrow: "Soutenir le travail",
-    supportTitle: "PayPal, Revolut, Payoneer, ABA, Ko-fi et crypto.",
+    supportTitle: "PayPal, Payoneer, ABA, Ko-fi et crypto.",
     supportCta: "Soutenir",
     presidentEyebrow: "Président de la marque",
     presidentBody:
@@ -80,7 +80,6 @@ const fr: Dictionary = {
     custom: "Autre",
     methods: "Moyen de paiement",
     continue: "Continuer avec {label}",
-    revolut: "Ceci ouvre votre lien Revolut. Envoyez {amount} $ si la page vous laisse choisir le montant.",
     linked: "Ceci ouvre votre lien {label}. Envoyez {amount} $ si cette page demande un montant.",
     leave: "Vous quitterez ce site et enverrez {amount} $ avec {label}.",
     payoneer: "Envoyez {amount} $ à ce compte Payoneer depuis l'application Payoneer.",
@@ -244,7 +243,7 @@ const fr: Dictionary = {
         {
           heading: "Soutien et paiements",
           paragraphs: [
-            "Les montants de la page de soutien sont choisis par vous. Le bouton vous envoie vers PayPal, Revolut, Payoneer, ABA, Ko-fi, Sentz, Binance ou Coinbase, connecte MetaMask ou Trust Wallet, ou affiche une adresse de portefeuille ou un code de réception. Ce site ne stocke pas votre numéro de carte.",
+            "Les montants de la page de soutien sont choisis par vous. Le bouton vous envoie vers PayPal, Payoneer, ABA, Ko-fi, Sentz, Binance ou Coinbase, connecte MetaMask ou Trust Wallet, ou affiche une adresse de portefeuille ou un code de réception. Ce site ne stocke pas votre numéro de carte.",
             "Un paiement de soutien est volontaire. Il n'achète ni logiciel, ni heures de conseil, ni un droit de diriger les films.",
           ],
         },
@@ -290,7 +289,7 @@ const fr: Dictionary = {
         {
           heading: "Paiements et vidéo",
           paragraphs: [
-            "PayPal, Revolut, Payoneer, ABA, Ko-fi, Binance, Coinbase, Sentz, WeChat et Alipay traitent leurs paiements selon leurs propres notices. YouTube reçoit les données habituelles du lecteur quand un film se charge.",
+            "PayPal, Payoneer, ABA, Ko-fi, Binance, Coinbase, Sentz, WeChat et Alipay traitent leurs paiements selon leurs propres notices. YouTube reçoit les données habituelles du lecteur quand un film se charge.",
             "Un paiement MetaMask ou Trust Wallet envoie des ETH, SOL ou BTC vers l'adresse Coinbase Wallet publiée pour ce réseau. Le montant en dollars est converti avec un cours public au moment de la confirmation. L'adresse, le montant et la transaction sont publics sur ce réseau. MetaMask et Trust Wallet traitent la connexion selon leurs propres conditions.",
           ],
         },

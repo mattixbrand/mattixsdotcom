@@ -96,6 +96,18 @@ img { max-width: 100%; }
 
 .site-header #primary-nav { margin-left: auto; }
 
+.nav-donate {
+  display: flex;
+  align-items: center;
+  margin-left: 0.9rem;
+}
+
+.nav-donate img {
+  display: block;
+  height: 2rem;
+  width: auto;
+}
+
 .nav-panel,
 .nav-links,
 .lang-switch {
@@ -665,7 +677,10 @@ input, select, textarea {
   .hero h1 { font-size: clamp(2.8rem, 16vw, 4.5rem); }
   .page-intro h1, .about-grid h2, .band h2 { font-size: clamp(2rem, 9vw, 3.2rem); }
   .lede, .page-intro p { font-size: 1.05rem; }
-  .menu-toggle { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; }
+  .menu-toggle { display: inline-flex; align-items: center; justify-content: center; margin-left: 0.45rem; order: 2; }
+  .nav-donate { margin-left: auto; order: 1; }
+  .nav-donate img { height: 1.7rem; }
+  .site-header #primary-nav { order: 3; }
   .site-header { flex-wrap: wrap; row-gap: 0; padding-bottom: 0.7rem; }
   .site-header #primary-nav {
     display: grid;

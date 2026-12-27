@@ -44,7 +44,7 @@ const zhHant: Dictionary = {
     connectPerson: "本人",
     prices: "已公布的起步價",
     supportEyebrow: "支持這項工作",
-    supportTitle: "PayPal、Revolut、Payoneer、ABA、Ko-fi 與加密貨幣。",
+    supportTitle: "PayPal、Payoneer、ABA、Ko-fi 與加密貨幣。",
     supportCta: "支持",
     presidentEyebrow: "品牌負責人",
     presidentBody: "Shenze Sun 是 Mattix 的負責人。個人頻道與品牌影片是分開的。",
@@ -73,7 +73,6 @@ const zhHant: Dictionary = {
     custom: "自訂",
     methods: "付款方式",
     continue: "繼續使用 {label}",
-    revolut: "這將開啟你的 Revolut 連結。如果該頁面允許自選金額，請發送 ${amount}。",
     linked: "這將開啟你的 {label} 連結。如果該頁面要求金額，請發送 ${amount}。",
     leave: "你將離開本站，並透過 {label} 發送 ${amount}。",
     payoneer: "請在 Payoneer 應用裡向這個賬戶發送 ${amount}。",
@@ -226,7 +225,7 @@ const zhHant: Dictionary = {
         {
           heading: "支持與付款",
           paragraphs: [
-            "支持頁的金額由你選擇。按鈕會把你帶到 PayPal、Revolut、Payoneer、ABA、Ko-fi、Sentz、Binance 或 Coinbase，連接 MetaMask 或 Trust Wallet，或顯示錢包地址或收款碼。本站不保存你的卡號。",
+            "支持頁的金額由你選擇。按鈕會把你帶到 PayPal、Payoneer、ABA、Ko-fi、Sentz、Binance 或 Coinbase，連接 MetaMask 或 Trust Wallet，或顯示錢包地址或收款碼。本站不保存你的卡號。",
             "支持付款是自願的。它不購買軟體、諮詢小時，也不賦予指揮影片的權利。",
           ],
         },
@@ -272,7 +271,7 @@ const zhHant: Dictionary = {
         {
           heading: "付款與影片",
           paragraphs: [
-            "PayPal、Revolut、Payoneer、ABA、Ko-fi、Binance、Coinbase、Sentz、微信和支付寶按各自的私隱說明處理付款。影片載入時，YouTube 會收到播放器通常收集的訪問數據。",
+            "PayPal、Payoneer、ABA、Ko-fi、Binance、Coinbase、Sentz、微信和支付寶按各自的私隱說明處理付款。影片載入時，YouTube 會收到播放器通常收集的訪問數據。",
             "MetaMask 或 Trust Wallet 的付款是把 ETH、SOL 或 BTC 轉到該網絡已公布的 Coinbase Wallet 地址。美元金額在你確認時按公開現價換算。地址、金額和交易在該網絡上公開。MetaMask 和 Trust Wallet 按各自的條款處理連接。",
           ],
         },

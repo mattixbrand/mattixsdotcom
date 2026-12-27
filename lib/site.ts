@@ -137,7 +137,13 @@ export const site = {
     currency: "USD",
     presets: [5, 10, 25, 50],
     links: [
-      { id: "paypal", label: "PayPal", detail: "PayPal balance or card", href: "", username: "MattixBrand" },
+      {
+        id: "paypal",
+        label: "PayPal",
+        detail: "PayPal donate",
+        href: "https://www.paypal.com/donate/?hosted_button_id=SU7JC75FH4BPN",
+        username: "",
+      },
       {
         id: "payoneer",
         label: "Payoneer",
@@ -146,7 +152,6 @@ export const site = {
         username: "songchimchek23712@gmail.com",
         fields: [{ id: "email", label: "Email", value: "songchimchek23712@gmail.com" }],
       },
-      { id: "revolut", label: "Revolut", detail: "Revolut transfer", href: "", username: "mattixtrade" },
       { id: "aba", label: "ABA", detail: "Cambodia payment link", href: "https://link.payway.com.kh/X1561211C", username: "" },
       { id: "kofi", label: "Ko-fi", detail: "Personal Ko-fi page", href: "https://ko-fi.com/shenzesun", username: "" },
       { id: "sentz", label: "Sentz", detail: "Sentz profile", href: "https://sentz.me/Mattix", username: "Mattix" },
@@ -319,16 +324,6 @@ export function publicSocialLinks(): SocialLink[] {
   return links;
 }
 
-export function paymentUrl(method: PayLink, amount: number) {
-  if (method.href.trim()) return method.href.trim();
-  const username = method.username.trim();
-  if (!username || !Number.isFinite(amount)) return "";
-  if (method.id === "paypal") {
-    const value = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
-    return `https://www.paypal.com/paypalme/${encodeURIComponent(username)}/${value}USD`;
-  }
-  if (method.id === "revolut") {
-    return `https://revolut.me/${encodeURIComponent(username)}`;
-  }
-  return "";
+export function paymentUrl(method: PayLink, _amount: number) {
+  return method.href.trim();
 }

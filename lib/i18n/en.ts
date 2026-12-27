@@ -43,7 +43,7 @@ const en = {
     connectPerson: "In person",
     prices: "Published starting prices",
     supportEyebrow: "Support the work",
-    supportTitle: "PayPal, Revolut, Payoneer, ABA, Ko-fi, and crypto.",
+    supportTitle: "PayPal, Payoneer, ABA, Ko-fi, and crypto.",
     supportCta: "Support",
     presidentEyebrow: "Brand president",
     presidentBody:
@@ -73,7 +73,6 @@ const en = {
     custom: "Custom",
     methods: "Payment method",
     continue: "Continue with {label}",
-    revolut: "This opens your Revolut link. Send ${amount} there if the page lets you choose an amount.",
     linked: "This opens your {label} link. Send ${amount} if that page asks for an amount.",
     leave: "You will leave this site and send ${amount} with {label}.",
     payoneer: "Send ${amount} to this Payoneer account from the Payoneer app.",
@@ -236,7 +235,7 @@ const en = {
         {
           heading: "Support and payments",
           paragraphs: [
-            "Amounts on the support page are chosen by you. The button sends you to PayPal, Revolut, Payoneer, ABA, Ko-fi, Sentz, Binance, or Coinbase, connects MetaMask or Trust Wallet, or shows a wallet address or receive code. This site does not store your card number.",
+            "Amounts on the support page are chosen by you. The button sends you to PayPal, Payoneer, ABA, Ko-fi, Sentz, Binance, or Coinbase, connects MetaMask or Trust Wallet, or shows a wallet address or receive code. This site does not store your card number.",
             "A payment to support the work is voluntary. It does not buy software, consulting hours, or a right to direct the films.",
           ],
         },
@@ -282,7 +281,7 @@ const en = {
         {
           heading: "Payments and video",
           paragraphs: [
-            "PayPal, Revolut, Payoneer, ABA, Ko-fi, Binance, Coinbase, Sentz, WeChat, and Alipay process their own payments under their own privacy notices. YouTube receives the usual player and visit data when a film loads.",
+            "PayPal, Payoneer, ABA, Ko-fi, Binance, Coinbase, Sentz, WeChat, and Alipay process their own payments under their own privacy notices. YouTube receives the usual player and visit data when a film loads.",
             "A MetaMask or Trust Wallet payment sends ETH, SOL, or BTC to the published Coinbase Wallet address for that network. The dollar amount is converted with a public spot price when you confirm. The address, amount, and transaction are public on that network. MetaMask and Trust Wallet process the connection under their own terms.",
           ],
         },

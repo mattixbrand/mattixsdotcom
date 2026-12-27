@@ -146,9 +146,7 @@ export function DonatePanel({
                   ? fill(copy.payoneer, { amount: amountLabel })
                   : fields.length
                     ? fill(copy.account, { label: link.label, amount: amountLabel })
-                    : link.id === "revolut"
-                      ? fill(copy.revolut, { amount: amountLabel })
-                      : link.href
+                    : link.href
                         ? fill(copy.linked, { label: link.label, amount: amountLabel })
                         : fill(copy.leave, { label: link.label, amount: amountLabel })}
               </p>

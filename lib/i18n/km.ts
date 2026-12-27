@@ -50,7 +50,7 @@ const km: Dictionary = {
     connectPerson: "ផ្ទាល់ខ្លួន",
     prices: "តម្លៃចាប់ផ្តើមដែលបានផ្សាយ",
     supportEyebrow: "គាំទ្រការងារ",
-    supportTitle: "PayPal, Revolut, Payoneer, ABA, Ko-fi និងគ្រីបតូ។",
+    supportTitle: "PayPal, Payoneer, ABA, Ko-fi និងគ្រីបតូ។",
     supportCta: "គាំទ្រ",
     presidentEyebrow: "ប្រធានម៉ាក",
     presidentBody: "Shenze Sun គឺជាអ្នកទទួលខុសត្រូវចំពោះ Mattix។ ឆានែលផ្ទាល់ខ្លួនដាច់ដោយឡែកពីភាពយន្តម៉ាក។",
@@ -79,7 +79,6 @@ const km: Dictionary = {
     custom: "ផ្សេង",
     methods: "វិធីបង់ប្រាក់",
     continue: "បន្តជាមួយ {label}",
-    revolut: "វាបើកតំណ Revolut របស់អ្នក។ ផ្ញើ ${amount} ប្រសិនបើទំព័រអនុញ្ញាតឱ្យជ្រើសចំនួន។",
     linked: "វាបើកតំណ {label} របស់អ្នក។ ផ្ញើ ${amount} ប្រសិនបើទំព័រនោះសួរចំនួន។",
     leave: "អ្នកនឹងចាកចេញពីគេហទំព័រនេះ ហើយផ្ញើ ${amount} តាម {label}។",
     payoneer: "ផ្ញើ ${amount} ទៅគណនី Payoneer នេះពីកម្មវិធី Payoneer។",
@@ -242,7 +241,7 @@ const km: Dictionary = {
         {
           heading: "ការគាំទ្រ និងការបង់ប្រាក់",
           paragraphs: [
-            "ចំនួននៅទំព័រគាំទ្រជ្រើសដោយអ្នក។ ប៊ូតុងនាំអ្នកទៅ PayPal, Revolut, Payoneer, ABA, Ko-fi, Sentz, Binance ឬ Coinbase ភ្ជាប់ MetaMask ឬ Trust Wallet ឬបង្ហាញអាសយដ្ឋានកាបូប ឬកូដទទួល។ គេហទំព័រនេះមិនរក្សាទុកលេខកាតទេ។",
+            "ចំនួននៅទំព័រគាំទ្រជ្រើសដោយអ្នក។ ប៊ូតុងនាំអ្នកទៅ PayPal, Payoneer, ABA, Ko-fi, Sentz, Binance ឬ Coinbase ភ្ជាប់ MetaMask ឬ Trust Wallet ឬបង្ហាញអាសយដ្ឋានកាបូប ឬកូដទទួល។ គេហទំព័រនេះមិនរក្សាទុកលេខកាតទេ។",
             "ការបង់ប្រាក់គាំទ្រជាស្ម័គ្រចិត្ត។ វាមិនទិញកម្មវិធី ម៉ោងប្រឹក្សា ឬសិទ្ធិដឹកនាំភាពយន្តទេ។",
           ],
         },
@@ -288,7 +287,7 @@ const km: Dictionary = {
         {
           heading: "ការបង់ប្រាក់ និងវីដេអូ",
           paragraphs: [
-            "PayPal, Revolut, Payoneer, ABA, Ko-fi, Binance, Coinbase, Sentz, WeChat និង Alipay ដំណើរការការបង់ប្រាក់តាមសេចក្តីជូនដំណឹងផ្ទាល់ខ្លួន។ YouTube ទទួលទិន្នន័យធម្មតានៃកម្មវិធីចាក់ នៅពេលភាពយន្តផ្ទុក។",
+            "PayPal, Payoneer, ABA, Ko-fi, Binance, Coinbase, Sentz, WeChat និង Alipay ដំណើរការការបង់ប្រាក់តាមសេចក្តីជូនដំណឹងផ្ទាល់ខ្លួន។ YouTube ទទួលទិន្នន័យធម្មតានៃកម្មវិធីចាក់ នៅពេលភាពយន្តផ្ទុក។",
             "ការបង់ប្រាក់តាម MetaMask ឬ Trust Wallet ផ្ញើ ETH, SOL ឬ BTC ទៅអាសយដ្ឋាន Coinbase Wallet ដែលបានផ្សាយសម្រាប់បណ្តាញនោះ។ ចំនួនដុល្លារត្រូវបានបម្លែងតាមតម្លៃសាធារណៈនៅពេលអ្នកបញ្ជាក់។ អាសយដ្ឋាន ចំនួន និងប្រតិបត្តិការជាសាធារណៈនៅលើបណ្តាញនោះ។ MetaMask និង Trust Wallet ដំណើរការការភ្ជាប់តាមលក្ខខណ្ឌរបស់ពួកគេ។",
           ],
         },

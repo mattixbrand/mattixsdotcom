@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PayPalDonate } from "@/components/PayPalDonate";
 import { isLocale, localeNames, localeShort, localeTags, locales, localePath, type Locale } from "@/lib/i18n/config";
 import { site } from "@/lib/site";
 
@@ -96,6 +97,7 @@ export function SiteHeader({ locale, labels }: { locale: Locale; labels: Labels 
           </nav>
         </div>
       </nav>
+      <PayPalDonate />
     </header>
   );
 }
