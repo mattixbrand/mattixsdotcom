@@ -169,6 +169,10 @@ export async function listAccountEmails() {
   return found;
 }
 
+export async function passwordAdminReady() {
+  return Boolean(await accessToken());
+}
+
 export async function setAccountPassword(email: string, password: string) {
   const { uid } = await findAccountUid(email);
   if (!uid) return "";

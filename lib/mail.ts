@@ -80,7 +80,11 @@ async function sendCloudflare(message: MailMessage) {
     }),
     signal: AbortSignal.timeout(10000),
   });
-  if (!response.ok) return false;
+  if (!response.ok) {
+    const failure = (await response.json().catch(() => null)) as { errors?: Array<{ code?: number }> } | null;
+    console.error(`Cloudflare mail failed: ${failure?.errors?.[0]?.code ?? response.status}`);
+    return false;
+  }
   const body = (await response.json().catch(() => null)) as {
     success?: boolean;
     result?: { permanent_bounces?: string[]; delivered?: string[]; queued?: string[] };

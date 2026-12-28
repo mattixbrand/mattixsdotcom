@@ -75,7 +75,12 @@ export function FinanceAuthForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reset-start", email }),
       });
-      if (response.status >= 500) {
+      if (response.status === 429) {
+        setError(copy.resetUnavailable);
+        return;
+      }
+      const body = (await response.json().catch(() => ({}))) as { delivery?: string };
+      if (!response.ok || body.delivery !== "code") {
         try {
           await sendPasswordResetEmail(getFirebaseAuth(), email);
           setResetReady(false);
@@ -86,7 +91,6 @@ export function FinanceAuthForm({
         }
         return;
       }
-      if (!response.ok) throw new Error("reset");
       setResetEmail(email);
       setResetReady(true);
       setNotice(copy.resetSent);
@@ -115,10 +119,20 @@ export function FinanceAuthForm({
         }),
       });
       if (response.status === 503) {
-        setError(copy.resetUnavailable);
+        try {
+          await sendPasswordResetEmail(getFirebaseAuth(), resetEmail);
+          setResetReady(false);
+          setNotice(copy.resetLinkSent);
+        } catch {
+          setError(copy.resetUnavailable);
+        }
         return;
       }
-      if (!response.ok) throw new Error("reset");
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(body.error === "password" ? copy.resetShort : copy.resetInvalid);
+        return;
+      }
       setResetReady(false);
       setNotice(copy.resetDone);
     } catch {

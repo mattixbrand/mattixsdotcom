@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
+import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword } from "firebase/auth";
 import { useAuth } from "@/components/AuthProvider";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 
 type SecurityState = {
@@ -152,6 +154,77 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
       ) : null}
 
       {state?.emailVerified || user.emailVerified ? <p>{copy.emailVerified}</p> : null}
+
+      <h4>{copy.changePassword}</h4>
+      {user.providerData.some((provider) => provider.providerId === "password") ? (
+        <form
+          className="contact-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const current = formValue(form, "current");
+            const next = formValue(form, "next");
+            const confirm = formValue(form, "confirm");
+            void run(async () => {
+              if (next.length < 8 || next !== confirm) {
+                setError(copy.passwordMismatch);
+                return;
+              }
+              if (!user.email) return;
+              try {
+                await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
+                await updatePassword(user, next);
+              } catch (failure) {
+                const code = (failure as { code?: string }).code;
+                setError(code === "auth/wrong-password" || code === "auth/invalid-credential" ? copy.passwordWrong : copy.passwordWeak);
+                return;
+              }
+              form.reset();
+              setNotice(copy.passwordChanged);
+              const id = await user.getIdToken();
+              await fetch("/api/account/auth-mail", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${id}` },
+                body: JSON.stringify({ action: "password-notice" }),
+              }).catch(() => null);
+            });
+          }}
+        >
+          <label>
+            {copy.currentPassword}
+            <input name="current" type="password" autoComplete="current-password" required maxLength={128} />
+          </label>
+          <label>
+            {copy.newPassword}
+            <input name="next" type="password" autoComplete="new-password" required minLength={8} maxLength={128} />
+          </label>
+          <label>
+            {copy.confirmPassword}
+            <input name="confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={128} />
+          </label>
+          <button className="button" type="submit" disabled={busy}>
+            {copy.changePassword}
+          </button>
+        </form>
+      ) : (
+        <div className="account-actions">
+          <p>{copy.passwordGoogle}</p>
+          <button
+            className="button ghost-ink"
+            type="button"
+            disabled={busy || !user.email}
+            onClick={() =>
+              void run(async () => {
+                if (!user.email) return;
+                await sendPasswordResetEmail(getFirebaseAuth(), user.email);
+                setNotice(copy.passwordSetLink);
+              })
+            }
+          >
+            {copy.passwordSetLinkAction}
+          </button>
+        </div>
+      )}
 
       <h4>{copy.totp}</h4>
       <p>{state?.totpEnabled ? copy.totpOn : copy.totpOff}</p>

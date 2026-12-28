@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { dropChallenge, getChallenge, overLimit, putChallenge, takeChallenge } from "@/lib/account/challenge";
 import { codeMatches, hashCode, randomCode } from "@/lib/account/crypto";
 import { saveEmailVerified } from "@/lib/account/store";
-import { findAccountUid, markFirebaseEmailVerified, setAccountPassword } from "@/lib/firebase/admin";
+import { findAccountUid, markFirebaseEmailVerified, passwordAdminReady, setAccountPassword } from "@/lib/firebase/admin";
 import { sendMail } from "@/lib/mail";
 
 type MailChallenge = {
@@ -77,20 +77,23 @@ export async function startPasswordReset(email: string, ip: string) {
   const clean = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || clean.length > 120) return "ok" as const;
   if (await overLimit(`reset-ip:${ip}`, 20, WINDOW)) return "limit" as const;
-  if (await overLimit(`reset-send:${clean}`, 5, WINDOW)) return "ok" as const;
+  if (await overLimit(`reset-send:${clean}`, 5, WINDOW)) return "limit" as const;
+  if (!(await passwordAdminReady())) return "link" as const;
   const account = await findAccountUid(clean);
   if (!account.available) return "admin" as const;
   if (!account.uid) return "ok" as const;
   const code = randomCode(6);
   await putChallenge(resetKey(clean), { hash: hashCode(code), email: clean } satisfies MailChallenge, CODE_TTL);
-  after(async () => {
-    await sendMail({
-      to: clean,
-      subject: "Reset your Mattix Account password",
-      text: `Your Mattix Account password reset code is ${code}. It expires in 10 minutes.\n\nIf you did not ask to reset a password, ignore this message. Your password stays the same.`,
-    }).catch(() => null);
+  const sent = await sendMail({
+    to: clean,
+    subject: "Reset your Mattix Account password",
+    text: `Your Mattix Account password reset code is ${code}. It expires in 10 minutes.\n\nIf you did not ask to reset a password, ignore this message. Your password stays the same.`,
   });
-  return "ok" as const;
+  if (!sent.ok) {
+    await dropChallenge(resetKey(clean));
+    return "link" as const;
+  }
+  return "code" as const;
 }
 
 export async function confirmPasswordReset(email: string, code: string, password: string) {

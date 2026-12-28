@@ -9,7 +9,11 @@ function metaApp() {
 }
 
 export function whatsappAppConfigured() {
-  return Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_PHONE_ID?.trim());
+  return Boolean(
+    process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
+      process.env.WHATSAPP_PHONE_ID?.trim() &&
+      process.env.WHATSAPP_AUTH_TEMPLATE?.trim(),
+  );
 }
 
 async function appAccessToken() {
@@ -69,26 +73,21 @@ export async function sendWhatsAppCode(phone: string, code: string) {
   const phoneId = await resolvePhoneNumberId(token);
   if (!phoneId) return false;
   const template = process.env.WHATSAPP_AUTH_TEMPLATE?.trim();
-  const payload = template
-    ? {
-        messaging_product: "whatsapp",
-        to: phone.replace(/^\+/, ""),
-        type: "template",
-        template: {
-          name: template,
-          language: { code: process.env.WHATSAPP_TEMPLATE_LANG?.trim() || "en_US" },
-          components: [
-            { type: "body", parameters: [{ type: "text", text: code }] },
-            { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
-          ],
-        },
-      }
-    : {
-        messaging_product: "whatsapp",
-        to: phone.replace(/^\+/, ""),
-        type: "text",
-        text: { body: `Your Mattix verification code is ${code}. It expires in 10 minutes.` },
-      };
+  if (!template) return false;
+  const payload = {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: phone.replace(/^\+/, ""),
+    type: "template",
+    template: {
+      name: template,
+      language: { code: process.env.WHATSAPP_TEMPLATE_LANG?.trim() || "en_US" },
+      components: [
+        { type: "body", parameters: [{ type: "text", text: code }] },
+        { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
+      ],
+    },
+  };
   const response = await fetch(`https://graph.facebook.com/v25.0/${phoneId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

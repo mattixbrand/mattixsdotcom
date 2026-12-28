@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
-import { confirmEmailVerification, confirmPasswordReset, emailVerificationPending, startEmailVerification, startPasswordReset } from "@/lib/account/auth-mail";
-import { clientIp } from "@/lib/account/challenge";
+import { confirmEmailVerification, confirmPasswordReset, emailVerificationPending, securityNotice, startEmailVerification, startPasswordReset } from "@/lib/account/auth-mail";
+import { clientIp, overLimit } from "@/lib/account/challenge";
 import { requireAccountSession } from "@/lib/account/session";
 
 export const maxDuration = 60;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       const result = await startPasswordReset(email, clientIp(request));
       if (result === "limit") return Response.json({ error: "limit" }, { status: 429 });
       if (result === "admin") return Response.json({ error: "admin" }, { status: 503 });
-      return Response.json({ ok: true });
+      return Response.json({ ok: true, delivery: result === "code" ? "code" : "link" });
     }
     if (action === "reset-confirm") {
       const result = await confirmPasswordReset(email, code, password);
@@ -45,6 +45,12 @@ export async function POST(request: Request) {
       const result = await startEmailVerification(auth.session.uid, auth.session.email);
       if (result === "limit") return Response.json({ error: "limit" }, { status: 429 });
       if (result !== "ok") return Response.json({ error: "send" }, { status: 502 });
+      return Response.json({ ok: true });
+    }
+    if (action === "password-notice") {
+      if (!(await overLimit(`password-notice:${auth.session.uid}`, 5, 60 * 60))) {
+        securityNotice(auth.session.email, "The password for your Mattix Account was changed.");
+      }
       return Response.json({ ok: true });
     }
     if (action === "verify-confirm") {
