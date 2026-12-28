@@ -1,0 +1,53 @@
+"use client";
+
+import { signOut } from "firebase/auth";
+import { useSearchParams } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
+import { FinanceAuthForm } from "@/components/FinanceAuthForm";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+import type { Dictionary } from "@/lib/i18n";
+import { localePath, type Locale } from "@/lib/i18n/config";
+
+export function AccountDesk({
+  locale,
+  account,
+  finance,
+}: {
+  locale: Locale;
+  account: Dictionary["account"];
+  finance: Dictionary["finance"];
+}) {
+  const { user, ready } = useAuth();
+  const signup = useSearchParams().get("signup") === "1";
+
+  if (!ready) return <p className="sheet">{finance.loading}</p>;
+
+  if (!user) {
+    return (
+      <section className="sheet account-desk">
+        <h2>{signup ? account.signUp : account.signIn}</h2>
+        <p>{account.lead}</p>
+        <FinanceAuthForm key={signup ? "up" : "in"} copy={finance} initialMode={signup ? "up" : "in"} />
+      </section>
+    );
+  }
+
+  return (
+    <section className="sheet account-desk">
+      <p className="eyebrow">{account.active}</p>
+      <h2>{user.displayName || account.account}</h2>
+      <p>{user.email}</p>
+      <div className="account-actions">
+        <a className="button" href={localePath(locale, "/finance/app")}>
+          {account.finance}
+        </a>
+        <a className="button ghost-ink" href={localePath(locale, "/billing")}>
+          {account.billing}
+        </a>
+        <button className="button ghost-ink" type="button" onClick={() => signOut(getFirebaseAuth())}>
+          {account.signOut}
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -6,7 +6,6 @@ export const cryptoAssets = [
     address: "0x5a5c3917ebe91226cf35cd9aa6f5e6d35b477ddd",
     decimals: 18,
     pair: "ETH-USD",
-    gecko: "ethereum",
     record: "https://etherscan.io/address/0x5a5c3917ebe91226cf35cd9aa6f5e6d35b477ddd",
   },
   {
@@ -16,7 +15,6 @@ export const cryptoAssets = [
     address: "2MbfRv5Lf3D4zEYMaTo8EntL5QpEGfGAe3oRdvwzTsdh",
     decimals: 9,
     pair: "SOL-USD",
-    gecko: "solana",
     record: "https://solscan.io/account/2MbfRv5Lf3D4zEYMaTo8EntL5QpEGfGAe3oRdvwzTsdh",
   },
   {
@@ -26,7 +24,6 @@ export const cryptoAssets = [
     address: "bc1qla5txazs3r00umm5muy35j5hnnts0sszskmwnj",
     decimals: 8,
     pair: "BTC-USD",
-    gecko: "bitcoin",
     record: "https://mempool.space/address/bc1qla5txazs3r00umm5muy35j5hnnts0sszskmwnj",
   },
 ] as const;

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { TurnstileField } from "@/components/TurnstileField";
 import { isContactPurpose, type ContactPurpose } from "@/lib/contact";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -13,6 +14,7 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
   const [purpose, setPurpose] = useState<ContactPurpose>(initialPurpose);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "mailto">("idle");
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
 
   function messageFor(code: string) {
     if (code in copy.errors) return copy.errors[code as keyof typeof copy.errors];
@@ -36,6 +38,7 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
           message: form.get("message"),
           reference: form.get("reference"),
           company: form.get("company"),
+          turnstileToken,
         }),
       });
       const payload = (await response.json()) as { error?: string; delivery?: string; href?: string };
@@ -102,6 +105,7 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
         {copy.company}
         <input name="company" tabIndex={-1} autoComplete="off" />
       </label>
+      <TurnstileField action="contact" onToken={setTurnstileToken} />
       {error ? <p className="form-error">{error}</p> : null}
       {status === "mailto" ? (
         <p className="setup-note" role="status">

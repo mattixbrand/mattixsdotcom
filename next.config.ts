@@ -4,6 +4,7 @@ import path from "path";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["pg"],
   turbopack: {
     root: path.join(__dirname),
     rules: {

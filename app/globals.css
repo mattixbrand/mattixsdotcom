@@ -102,6 +102,106 @@ img { max-width: 100%; }
   margin-left: 0.9rem;
 }
 
+.account-menu {
+  position: relative;
+  margin-left: 0.85rem;
+}
+
+.account-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border: 1px solid rgba(246, 240, 230, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  cursor: pointer;
+}
+
+.account-avatar.is-active {
+  background: var(--rust);
+  border-color: var(--rust);
+}
+
+.account-avatar img,
+.account-avatar span {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+}
+
+.account-avatar svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+.account-dot {
+  position: absolute;
+  right: -0.05rem;
+  bottom: -0.05rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #8a8178;
+  border: 2px solid var(--night);
+}
+
+.account-dot.is-on { background: #3dbe72; }
+
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.55rem);
+  z-index: 20;
+  min-width: 15.5rem;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem;
+  background: var(--paper-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(22, 19, 16, 0.18);
+}
+
+.account-status,
+.account-identity span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.account-identity {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.35rem 0.2rem 0.55rem;
+}
+
+.account-panel button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  padding: 0.55rem 0.2rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.account-desk { max-width: 32rem; margin: 0 max(1.25rem, 6vw) 4rem; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+
 .nav-donate img {
   display: block;
   height: 2rem;
@@ -677,10 +777,11 @@ input, select, textarea {
   .hero h1 { font-size: clamp(2.8rem, 16vw, 4.5rem); }
   .page-intro h1, .about-grid h2, .band h2 { font-size: clamp(2rem, 9vw, 3.2rem); }
   .lede, .page-intro p { font-size: 1.05rem; }
-  .menu-toggle { display: inline-flex; align-items: center; justify-content: center; margin-left: 0.45rem; order: 2; }
-  .nav-donate { margin-left: auto; order: 1; }
+  .menu-toggle { display: inline-flex; align-items: center; justify-content: center; margin-left: 0.45rem; order: 3; }
+  .account-menu { margin-left: auto; order: 1; }
+  .nav-donate { margin-left: 0.45rem; order: 2; }
   .nav-donate img { height: 1.7rem; }
-  .site-header #primary-nav { order: 3; }
+  .site-header #primary-nav { order: 4; }
   .site-header { flex-wrap: wrap; row-gap: 0; padding-bottom: 0.7rem; }
   .site-header #primary-nav {
     display: grid;
@@ -755,4 +856,89 @@ html[lang="zh-Hant"] h2,
 html[lang="zh-Hant"] h3,
 html[lang="zh-Hant"] .wordmark {
   font-family: var(--font-tc), var(--font-outfit), sans-serif;
+}
+
+.finance-grid,
+.finance-app,
+.billing-desk {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.billing-invoice p { overflow-wrap: anywhere; }
+
+.finance-grid { grid-template-columns: 1fr 1fr; padding: 2.5rem max(1.25rem, 6vw) 4rem; }
+
+.finance-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+
+.finance-auth { max-width: 28rem; }
+
+.finance-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.finance-list li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.finance-list button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.finance-list span { color: var(--muted); overflow-wrap: anywhere; }
+
+.finance-modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.finance-total { font-size: 2rem; margin: 0.4rem 0 0.8rem; }
+
+.finance-report {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--paper, #fffaf3);
+  padding: 1rem;
+}
+
+.finance-vision { padding: 0; }
+
+.ghost-ink {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.text-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--rust-deep);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .finance-grid, .finance-toolbar { grid-template-columns: 1fr; display: grid; }
 }

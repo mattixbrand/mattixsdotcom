@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AccountMenu } from "@/components/AccountMenu";
 import { PayPalDonate } from "@/components/PayPalDonate";
+import type { Dictionary } from "@/lib/i18n";
 import { isLocale, localeNames, localeShort, localeTags, locales, localePath, type Locale } from "@/lib/i18n/config";
 import { site } from "@/lib/site";
 
 type Labels = {
   films: string;
   novel: string;
+  finance: string;
   services: string;
   contact: string;
   support: string;
@@ -19,7 +22,15 @@ type Labels = {
   language: string;
 };
 
-export function SiteHeader({ locale, labels }: { locale: Locale; labels: Labels }) {
+export function SiteHeader({
+  locale,
+  labels,
+  account,
+}: {
+  locale: Locale;
+  labels: Labels;
+  account: Dictionary["account"];
+}) {
   const [open, setOpen] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const pathname = usePathname();
@@ -27,6 +38,7 @@ export function SiteHeader({ locale, labels }: { locale: Locale; labels: Labels 
   const links = [
     { href: "/videos", label: labels.films },
     { href: "/novel", label: labels.novel },
+    { href: "/finance", label: labels.finance },
     { href: "/services", label: labels.services },
     { href: "/contact", label: labels.contact },
     { href: "/donate", label: labels.support },
@@ -97,6 +109,7 @@ export function SiteHeader({ locale, labels }: { locale: Locale; labels: Labels 
           </nav>
         </div>
       </nav>
+      <AccountMenu locale={locale} copy={account} />
       <PayPalDonate />
     </header>
   );

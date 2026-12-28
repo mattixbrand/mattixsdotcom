@@ -1,5 +1,6 @@
 import { contactBody, contactSubject, mailtoHref, validateContact } from "@/lib/contact";
 import { site } from "@/lib/site";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 const recipients = [site.email, site.personalEmail];
 
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   const parsed = validateContact(payload);
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   if (!parsed.value) return Response.json({ ok: true, delivery: "sent" });
+  const challenge = await verifyTurnstile(payload.turnstileToken, request, "contact");
+  if (!challenge.ok) return Response.json({ error: "captcha" }, { status: 403 });
 
   const message = parsed.value;
   const apiKey = process.env.RESEND_API_KEY?.trim();

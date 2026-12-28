@@ -1,0 +1,25 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Mattix",
+        "supportEmail": "contact@mattixs.com",
+        "authorizedRedirectUris": [
+          "http://localhost:3000",
+          "https://mattixs.com",
+          "https://www.mattixs.com",
+          "https://mattix-101.firebaseapp.com",
+          "https://mattix-101.web.app"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "edition": "enterprise",
+    "database": "mattix-finance",
+    "location": "asia-southeast1"
+  }
+}
