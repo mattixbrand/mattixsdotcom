@@ -68,7 +68,7 @@ const zhHant: Dictionary = {
     sendCode: "傳送驗證碼",
     verifyPhone: "確認電話",
     codeSent: "如果該管道能收到驗證碼，它即將送達。",
-    telegramCodeSent: "Telegram 已向該電話傳送登入驗證碼。請在下方輸入。",
+    telegramCodeSent: "Telegram 已向該電話傳送驗證碼。請在下方輸入。",
     mfaTitle: "確認是你本人",
     mfaLead: "輸入驗證器代碼、復原碼，或使用通行密鑰。",
     mfaCode: "驗證器代碼",

@@ -69,7 +69,7 @@ const it: Dictionary = {
     sendCode: "Invia codice di verifica",
     verifyPhone: "Conferma telefono",
     codeSent: "Se quel canale può ricevere il codice, è in arrivo.",
-    telegramCodeSent: "Telegram ha inviato un codice di accesso a quel telefono. Inseriscilo sotto.",
+    telegramCodeSent: "Telegram ha inviato un codice di verifica a quel telefono. Inseriscilo sotto.",
     mfaTitle: "Conferma che sei tu",
     mfaLead: "Inserisci il codice autenticatore, un codice di recupero, oppure usa una passkey.",
     mfaCode: "Codice autenticatore",

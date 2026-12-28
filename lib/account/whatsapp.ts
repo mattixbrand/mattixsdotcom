@@ -32,7 +32,7 @@ async function appAccessToken() {
 }
 
 async function graphGet(path: string, token: string) {
-  const response = await fetch(`https://graph.facebook.com/v21.0/${path}`, {
+  const response = await fetch(`https://graph.facebook.com/v25.0/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(8000),
   }).catch(() => null);
@@ -89,11 +89,14 @@ export async function sendWhatsAppCode(phone: string, code: string) {
         type: "text",
         text: { body: `Your Mattix verification code is ${code}. It expires in 10 minutes.` },
       };
-  const response = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
+  const response = await fetch(`https://graph.facebook.com/v25.0/${phoneId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(8000),
   }).catch(() => null);
-  return Boolean(response?.ok);
+  if (response?.ok) return true;
+  const body = (await response?.json().catch(() => null)) as { error?: { code?: number } } | null | undefined;
+  console.error(`WhatsApp send failed: ${body?.error?.code ?? response?.status ?? "network"}`);
+  return false;
 }

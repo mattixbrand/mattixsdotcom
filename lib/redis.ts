@@ -17,6 +17,7 @@ export const redisKeys = {
   session: (hash: string) => `mattix:session:${hash}`,
   account: (uid: string) => `mattix:account:${uid}`,
   invoices: (uid: string) => `mattix:invoices:${uid}`,
+  whatsappStatus: (hash: string) => `mattix:whatsapp-status:${hash}`,
   lookup: (chain: string, address: string) => `mattix:lookup:${chain}:${address.toLowerCase()}`,
 };
 

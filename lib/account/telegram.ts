@@ -1,75 +1,41 @@
 import "server-only";
-import type { TelegramClient } from "teleproto";
 
-function telegramApp() {
-  const apiId = Number(process.env.TELEGRAM_API_ID?.trim() || "");
-  const apiHash = process.env.TELEGRAM_API_HASH?.trim() || "";
-  if (!Number.isFinite(apiId) || apiId <= 0 || !apiHash) return null;
-  return { apiId, apiHash };
+function gatewayToken() {
+  return process.env.TELEGRAM_GATEWAY_TOKEN?.trim() || "";
 }
 
 export function telegramAppConfigured() {
-  return Boolean(telegramApp());
+  return Boolean(gatewayToken());
 }
 
-async function withClient<T>(session: string, run: (client: TelegramClient, app: { apiId: number; apiHash: string }) => Promise<T>) {
-  const app = telegramApp();
-  if (!app) throw new Error("telegram");
-  const [{ TelegramClient, WebSocketTransport }, { StringSession }] = await Promise.all([
-    import("teleproto"),
-    import("teleproto/sessions"),
-  ]);
-  const client = new TelegramClient(new StringSession(session), app.apiId, app.apiHash, {
-    connectionRetries: 2,
-    transport: new WebSocketTransport(),
-  });
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("telegram-timeout")), 25000);
-  });
+async function gateway<T>(method: string, params: Record<string, string | number>): Promise<T | null> {
+  const token = gatewayToken();
+  if (!token) return null;
   try {
-    return await Promise.race([
-      (async () => {
-        await client.connect();
-        return run(client, app);
-      })(),
-      timeout,
-    ]);
-  } finally {
-    clearTimeout(timer);
-    await client.destroy().catch(() => undefined);
+    const response = await fetch(`https://gatewayapi.telegram.org/${method}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = (await response.json().catch(() => null)) as { ok?: boolean; result?: T; error?: string } | null;
+    if (!body?.ok || !body.result) {
+      console.error(`Telegram Gateway ${method} failed: ${body?.error ?? response.status}`);
+      return null;
+    }
+    return body.result;
+  } catch {
+    console.error(`Telegram Gateway ${method} failed: network`);
+    return null;
   }
 }
 
-export async function sendTelegramLoginCode(phone: string) {
-  return withClient("", async (client, app) => {
-    const sent = await client.sendCode(app, phone);
-    return {
-      phoneCodeHash: sent.phoneCodeHash,
-      session: String(client.session.save() ?? ""),
-      viaApp: sent.isCodeViaApp,
-    };
-  });
+export async function sendTelegramCode(phone: string, code: string, ttl: number) {
+  const result = await gateway<{ request_id?: string }>("sendVerificationMessage", { phone_number: phone, code, ttl });
+  return result?.request_id ?? "";
 }
 
-export async function confirmTelegramLoginCode(input: { phone: string; code: string; phoneCodeHash: string; session: string }) {
-  const { Api, errors } = await import("teleproto");
-  return withClient(input.session, async (client) => {
-    try {
-      const result = await client.invoke(
-        new Api.auth.SignIn({
-          phoneNumber: input.phone,
-          phoneCodeHash: input.phoneCodeHash,
-          phoneCode: input.code,
-        }),
-      );
-      if (result instanceof Api.auth.Authorization) {
-        await client.invoke(new Api.auth.LogOut()).catch(() => undefined);
-      }
-      return true;
-    } catch (error) {
-      // Telegram only asks for the two-step password after it accepts the code.
-      return error instanceof errors.SessionPasswordNeededError;
-    }
-  });
+export async function reportTelegramVerified(requestId: string, code: string) {
+  if (requestId) await gateway("checkVerificationStatus", { request_id: requestId, code });
 }

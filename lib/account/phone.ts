@@ -1,16 +1,18 @@
 import "server-only";
-import { dropChallenge, getChallenge, overLimit, putChallenge } from "@/lib/account/challenge";
-import { codeMatches, decryptSecret, encryptSecret, hashCode, randomCode } from "@/lib/account/crypto";
-import { confirmTelegramLoginCode, sendTelegramLoginCode, telegramAppConfigured } from "@/lib/account/telegram";
+import { after } from "next/server";
+import { dropChallenge, getChallenge, overLimit, putChallenge, takeChallenge } from "@/lib/account/challenge";
+import { codeMatches, hashCode, randomCode } from "@/lib/account/crypto";
+import { reportTelegramVerified, sendTelegramCode, telegramAppConfigured } from "@/lib/account/telegram";
 import { sendWhatsAppCode, whatsappAppConfigured } from "@/lib/account/whatsapp";
 
 type PhoneChallenge = {
   phone: string;
   hash: string;
   channel: string;
-  phoneCodeHash?: string;
-  session?: string;
+  requestId?: string;
 };
+
+const CODE_TTL = 600;
 
 function challengeKey(uid: string) {
   return `phone:${uid}`;
@@ -29,44 +31,31 @@ export async function startPhoneChallenge(uid: string, phone: string, channel: s
     return "limit" as const;
   }
 
-  if (channel === "telegram") {
-    const sent = await sendTelegramLoginCode(phone).catch(() => null);
-    if (!sent?.phoneCodeHash || !sent.session) return "send" as const;
-    await putChallenge(
-      challengeKey(uid),
-      { phone, hash: "", channel, phoneCodeHash: sent.phoneCodeHash, session: encryptSecret(sent.session) } satisfies PhoneChallenge,
-      600,
-    );
-    return "ok" as const;
-  }
-
   const code = randomCode(6);
-  if (!(await sendWhatsAppCode(phone, code))) return "send" as const;
-  await putChallenge(challengeKey(uid), { phone, hash: hashCode(code), channel } satisfies PhoneChallenge, 600);
+  let requestId = "";
+  if (channel === "telegram") {
+    requestId = await sendTelegramCode(phone, code, CODE_TTL);
+    if (!requestId) return "send" as const;
+  } else if (!(await sendWhatsAppCode(phone, code))) {
+    return "send" as const;
+  }
+  await putChallenge(challengeKey(uid), { phone, hash: hashCode(code), channel, requestId } satisfies PhoneChallenge, CODE_TTL);
   return "ok" as const;
 }
 
 export async function confirmPhoneChallenge(uid: string, code: string) {
   const challenge = await getChallenge<PhoneChallenge>(challengeKey(uid));
-  if (!challenge) return null;
+  if (!challenge?.hash) return null;
   if (await overLimit(`phone-try:${uid}`, 5, 15 * 60)) {
     await dropChallenge(challengeKey(uid));
     return null;
   }
   const clean = code.replace(/\s+/g, "");
-  let ok = false;
-  if (challenge.channel === "telegram") {
-    if (!challenge.phoneCodeHash || !challenge.session) return null;
-    ok = await confirmTelegramLoginCode({
-      phone: challenge.phone,
-      code: clean,
-      phoneCodeHash: challenge.phoneCodeHash,
-      session: decryptSecret(challenge.session),
-    }).catch(() => false);
-  } else {
-    ok = codeMatches(challenge.hash, clean);
+  if (!codeMatches(challenge.hash, clean)) return null;
+  if (!(await takeChallenge<PhoneChallenge>(challengeKey(uid)))) return null;
+  if (challenge.channel === "telegram" && challenge.requestId) {
+    const requestId = challenge.requestId;
+    after(() => reportTelegramVerified(requestId, clean));
   }
-  if (!ok) return null;
-  await dropChallenge(challengeKey(uid));
   return challenge.phone;
 }

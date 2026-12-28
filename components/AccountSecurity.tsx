@@ -320,7 +320,7 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
         </label>
         <label>
           {copy.phoneChannel}
-          <select name="channel" defaultValue="telegram">
+          <select name="channel" defaultValue={state.telegramReady || !state.whatsappReady ? "telegram" : "whatsapp"}>
             <option value="telegram" disabled={state ? !state.telegramReady : false}>
               {copy.channelTelegram}
             </option>
@@ -329,12 +329,17 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
             </option>
           </select>
         </label>
+        {!state.telegramReady ? (
+          <p className="fine-print">
+            {copy.channelTelegram}: {copy.channelUnavailable}
+          </p>
+        ) : null}
         {state && !state.whatsappReady ? (
           <p className="fine-print">
             {copy.channelWhatsapp}: {copy.channelUnavailable}
           </p>
         ) : null}
-        <button className="button" type="submit" disabled={busy}>
+        <button className="button" type="submit" disabled={busy || !(state.telegramReady || state.whatsappReady)}>
           {copy.sendCode}
         </button>
       </form>

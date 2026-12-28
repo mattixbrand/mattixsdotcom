@@ -67,7 +67,7 @@ const en = {
     sendCode: "Send verification code",
     verifyPhone: "Confirm phone",
     codeSent: "If that channel can receive the code, it is on the way.",
-    telegramCodeSent: "Telegram sent a login code to that phone. Enter it below.",
+    telegramCodeSent: "Telegram sent a verification code to that phone. Enter it below.",
     mfaTitle: "Confirm it is you",
     mfaLead: "Enter the authenticator code, a recovery code, or use a passkey.",
     mfaCode: "Authenticator code",
