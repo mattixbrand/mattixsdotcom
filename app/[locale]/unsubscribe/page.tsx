@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { UnsubscribeForm } from "@/components/UnsubscribeForm";
-import { getDictionary } from "@/lib/i18n";
+import { getDictionary, type Dictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
 
 export async function generateMetadata({
@@ -14,17 +15,23 @@ export async function generateMetadata({
   return { title: dict.account.unsubscribeTitle, description: dict.account.unsubscribeLead };
 }
 
+type UnsubscribeSearch = Promise<{ token?: string | string[] }>;
+
+async function UnsubscribeContent({ copy, searchParams }: { copy: Dictionary["account"]; searchParams: UnsubscribeSearch }) {
+  const { token } = await searchParams;
+  return <UnsubscribeForm copy={copy} token={typeof token === "string" ? token : ""} />;
+}
+
 export default async function UnsubscribePage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: UnsubscribeSearch;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
-  const { token } = await searchParams;
 
   return (
     <main>
@@ -33,7 +40,9 @@ export default async function UnsubscribePage({
         <h1>{dict.account.unsubscribeTitle}</h1>
         <p>{dict.account.unsubscribeLead}</p>
       </section>
-      <UnsubscribeForm copy={dict.account} token={token ?? ""} />
+      <Suspense fallback={<p className="sheet">{dict.finance.loading}</p>}>
+        <UnsubscribeContent copy={dict.account} searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }
