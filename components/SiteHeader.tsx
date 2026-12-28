@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { PayPalDonate } from "@/components/PayPalDonate";
 import type { Dictionary } from "@/lib/i18n";
+import { localeChoiceCookie } from "@/lib/compliance/locale";
 import { isLocale, localeNames, localeShort, localeTags, locales, localePath, type Locale } from "@/lib/i18n/config";
 import { site } from "@/lib/site";
 
@@ -102,6 +103,10 @@ export function SiteHeader({
                 lang={localeTags[code]}
                 aria-current={code === locale ? "true" : undefined}
                 title={localeNames[code]}
+                onClick={() => {
+                  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+                  document.cookie = `${localeChoiceCookie}=${code}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+                }}
               >
                 {localeShort[code]}
               </a>

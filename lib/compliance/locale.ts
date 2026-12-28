@@ -1,5 +1,7 @@
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 
+export const localeChoiceCookie = "mattix-locale-choice";
+
 export function localeFromLanguage(header: string | null) {
   const tags = (header ?? "")
     .split(",")
@@ -25,17 +27,24 @@ export function localeFromCountry(country: string) {
   return defaultLocale;
 }
 
-export function detectLocale(headers: Headers): Locale {
-  const hinted = headers.get("x-mattix-locale") ?? "";
-  if (isLocale(hinted)) return hinted;
+function cookieLocale(headers: Headers) {
   const cookie = headers.get("cookie") ?? "";
   const saved = cookie
     .split(";")
     .map((part) => part.trim())
-    .find((part) => part.startsWith("mattix-locale="))
-    ?.slice("mattix-locale=".length);
-  if (saved && isLocale(saved)) return saved;
-  return localeFromLanguage(headers.get("accept-language")) || localeFromCountry(visitorCountry(headers));
+    .find((part) => part.startsWith(`${localeChoiceCookie}=`))
+    ?.slice(`${localeChoiceCookie}=`.length);
+  return saved && isLocale(saved) ? saved : "";
+}
+
+export function detectLocale(headers: Headers): Locale {
+  const hinted = headers.get("x-mattix-locale") ?? "";
+  if (isLocale(hinted)) return hinted;
+  const chosen = cookieLocale(headers);
+  if (chosen) return chosen;
+  const language = localeFromLanguage(headers.get("accept-language"));
+  if (language && language !== "en") return language;
+  return localeFromCountry(visitorCountry(headers));
 }
 
 export function visitorCountry(headers: Headers) {

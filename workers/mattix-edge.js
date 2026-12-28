@@ -1,4 +1,5 @@
 const LOCALES = ["en", "fr", "km", "zh-Hans", "zh-Hant", "it"];
+const CHOICE_COOKIE = "mattix-locale-choice";
 
 function cookieValue(request, name) {
   const cookie = request.headers.get("cookie") || "";
@@ -36,9 +37,11 @@ function localeFromCountry(country) {
 }
 
 function pickLocale(request, country) {
-  const saved = cookieValue(request, "mattix-locale");
+  const saved = cookieValue(request, CHOICE_COOKIE);
   if (LOCALES.includes(saved)) return saved;
-  return localeFromLanguage(request.headers.get("accept-language") || "") || localeFromCountry(country);
+  const language = localeFromLanguage(request.headers.get("accept-language") || "");
+  if (language && language !== "en") return language;
+  return localeFromCountry(country);
 }
 
 function isAssetPath(pathname) {
@@ -94,12 +97,6 @@ export default {
     response.headers.set("x-mattix-country", country);
     response.headers.set("x-mattix-colo", colo);
     response.headers.set("x-mattix-locale", LOCALES.includes(first) ? first : locale);
-    if (LOCALES.includes(first)) {
-      response.headers.append(
-        "set-cookie",
-        `mattix-locale=${first}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`,
-      );
-    }
     return response;
   },
 };
