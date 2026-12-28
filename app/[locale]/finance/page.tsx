@@ -66,7 +66,7 @@ export default async function FinancePage({ params }: { params: Promise<{ locale
             ))}
           </ul>
         </div>
-        <FinanceAuthForm copy={dict.finance} />
+        <FinanceAuthForm copy={dict.finance} next={localePath(locale, "/account")} />
       </section>
     </main>
   );

@@ -1,5 +1,5 @@
 import { refundLookupCredit, spendLookupCredit } from "@/lib/billing/account";
-import { bearerToken, verifySession } from "@/lib/firebase/verify";
+import { requireAccountSession } from "@/lib/account/session";
 import { analyzeLookup } from "@/lib/finance/intel";
 import { explainLookup, lookupAddress } from "@/lib/finance/lookup";
 import { isFinanceChain } from "@/lib/finance/types";
@@ -7,10 +7,9 @@ import { normalizeAddress, validateWatchTarget } from "@/lib/finance/validate";
 import { unstable_rethrow } from "next/navigation";
 
 export async function POST(request: Request) {
-  const token = bearerToken(request);
-  if (!token) return Response.json({ error: "auth" }, { status: 401 });
-  const session = await verifySession(token);
-  if (!session) return Response.json({ error: "auth" }, { status: 401 });
+  const auth = await requireAccountSession(request);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   let payload: Record<string, unknown>;
   try {

@@ -14,7 +14,7 @@ function initialFor(name: string) {
 }
 
 export function AccountMenu({ locale, copy }: { locale: Locale; copy: Dictionary["account"] }) {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -24,8 +24,9 @@ export function AccountMenu({ locale, copy }: { locale: Locale; copy: Dictionary
     setOpen(false);
     router.push(href);
   }
-  const label = user?.displayName || user?.email || copy.guest;
-  const active = Boolean(user);
+  const signedIn = ready && Boolean(user);
+  const label = signedIn ? user?.displayName || user?.email || copy.guest : copy.guest;
+  const active = signedIn;
 
   useEffect(() => {
     function close() {
@@ -61,11 +62,11 @@ export function AccountMenu({ locale, copy }: { locale: Locale; copy: Dictionary
         aria-label={active ? copy.active : copy.inactive}
         onClick={() => setOpen((value) => !value)}
       >
-        {user?.photoURL ? (
+        {signedIn && user?.photoURL ? (
           // Google profile photos are remote and already sized for an avatar.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={user.photoURL} alt="" width={32} height={32} />
-        ) : user ? (
+        ) : signedIn ? (
           <span>{initialFor(label)}</span>
         ) : (
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -78,7 +79,7 @@ export function AccountMenu({ locale, copy }: { locale: Locale; copy: Dictionary
       {open ? (
         <div className="account-panel" id={menuId} role="menu">
           <p className="account-status">{active ? copy.active : copy.inactive}</p>
-          {user ? (
+          {signedIn && user ? (
             <>
               <div className="account-identity">
                 <strong>{user.displayName || copy.account}</strong>

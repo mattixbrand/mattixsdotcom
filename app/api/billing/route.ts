@@ -1,17 +1,18 @@
 import { ensureAccount, listInvoices } from "@/lib/billing/account";
 import { billingPacks, lookupCost, plans, welcomeCredits, welcomeDays } from "@/lib/billing/catalog";
 import { isBillingAdmin } from "@/lib/env";
-import { bearerToken, verifySession } from "@/lib/firebase/verify";
+import { requireAccountSession } from "@/lib/account/session";
 import { cryptoAssets } from "@/lib/crypto";
 import { visitorCountry } from "@/lib/compliance/locale";
 import { quoteTax } from "@/lib/compliance/tax";
+import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 
 export async function GET(request: Request) {
-  const token = bearerToken(request);
-  if (!token) return Response.json({ error: "auth" }, { status: 401 });
-  const session = await verifySession(token);
-  if (!session) return Response.json({ error: "auth" }, { status: 401 });
+  await connection();
+  const auth = await requireAccountSession(request);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const account = await ensureAccount(session.uid, session.email);

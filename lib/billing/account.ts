@@ -14,6 +14,7 @@ import {
 } from "@/lib/billing/catalog";
 import { verifyPayment } from "@/lib/billing/verify";
 import { quoteTax } from "@/lib/compliance/tax";
+import { cacheGetJson, cacheSetJson, invalidateAccountCache, redisKeys } from "@/lib/redis";
 
 export type BillingAccount = {
   credits: number;
@@ -154,6 +155,9 @@ async function audit(actor: string, action: string, targetUid: string, invoiceId
 }
 
 export async function ensureAccount(uid: string, email = "") {
+  const cached = await cacheGetJson<BillingAccount>(redisKeys.account(uid));
+  if (cached) return cached;
+
   const db = await billingDb();
   const existing = await db.query<AccountRow>(
     "SELECT credits, expires_at, plan, plan_expires_at FROM billing_accounts WHERE uid = $1",
@@ -161,7 +165,9 @@ export async function ensureAccount(uid: string, email = "") {
   );
   if (existing.rows[0]) {
     if (email) await db.query(`UPDATE billing_accounts SET email = $2, updated_at = now() WHERE uid = $1`, [uid, email]);
-    return asAccount(existing.rows[0]);
+    const account = asAccount(existing.rows[0]);
+    await cacheSetJson(redisKeys.account(uid), account, 15);
+    return account;
   }
 
   const expires = addDays(welcomeDays);
@@ -180,7 +186,9 @@ export async function ensureAccount(uid: string, email = "") {
     "SELECT credits, expires_at, plan, plan_expires_at FROM billing_accounts WHERE uid = $1",
     [uid],
   );
-  return asAccount(created.rows[0]);
+  const account = asAccount(created.rows[0]);
+  await cacheSetJson(redisKeys.account(uid), account, 15);
+  return account;
 }
 
 export async function spendLookupCredit(uid: string) {
@@ -202,7 +210,9 @@ export async function spendLookupCredit(uid: string) {
     }
     await client.query(`INSERT INTO billing_ledger (uid, delta, reason) VALUES ($1, $2, 'lookup')`, [uid, -lookupCost]);
     await client.query("COMMIT");
-    return asAccount(spent.rows[0]);
+    const account = asAccount(spent.rows[0]);
+    await cacheSetJson(redisKeys.account(uid), account, 15);
+    return account;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -222,6 +232,7 @@ export async function refundLookupCredit(uid: string) {
     );
     await client.query(`INSERT INTO billing_ledger (uid, delta, reason) VALUES ($1, $2, 'lookup-refund')`, [uid, lookupCost]);
     await client.query("COMMIT");
+    await invalidateAccountCache(uid);
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -241,13 +252,18 @@ async function expireOpenOrders(uid: string) {
 }
 
 export async function listInvoices(uid: string) {
+  const cached = await cacheGetJson<BillingInvoice[]>(redisKeys.invoices(uid));
+  if (cached) return cached;
+
   await expireOpenOrders(uid);
   const db = await billingDb();
   const rows = await db.query<InvoiceRow>(
     `SELECT * FROM billing_invoices WHERE uid = $1 ORDER BY created_at DESC LIMIT 12`,
     [uid],
   );
-  return rows.rows.map(asInvoice);
+  const invoices = rows.rows.map(asInvoice);
+  await cacheSetJson(redisKeys.invoices(uid), invoices, 10);
+  return invoices;
 }
 
 export async function createInvoice(uid: string, packId: string, assetId: string, method: string, country = "XX") {
@@ -297,6 +313,7 @@ export async function createInvoice(uid: string, packId: string, assetId: string
       ],
     );
     await audit(uid, "order-created", uid, id, `${publicId} manual ${pack.id}`);
+    await invalidateAccountCache(uid);
     return {
       invoice: {
         id,
@@ -357,6 +374,7 @@ export async function createInvoice(uid: string, packId: string, assetId: string
     ],
   );
   await audit(uid, "order-created", uid, id, `${publicId} crypto ${pack.id} ${asset.id}`);
+  await invalidateAccountCache(uid);
 
   return {
     invoice: {
@@ -448,6 +466,7 @@ async function fulfillInvoice(invoice: InvoiceRow, actor: string, hash: string |
   } finally {
     client.release();
   }
+  await invalidateAccountCache(invoice.uid);
   return { ok: true as const, account: await ensureAccount(invoice.uid) };
 }
 
@@ -471,6 +490,7 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
       [invoice.id, reference, senderAddress.trim() || null],
     );
     await audit(uid, "manual-submitted", uid, invoice.id, reference);
+    await invalidateAccountCache(uid);
     return { ok: true as const, review: true as const, account: await ensureAccount(uid) };
   }
 
@@ -478,6 +498,7 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
     invoice.id,
     senderAddress.trim() || null,
   ]);
+  await invalidateAccountCache(uid);
 
   const paid = await verifyPayment({
     asset: invoice.asset as CryptoAssetId,
@@ -495,6 +516,7 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
       txHash.trim(),
     ]);
     await audit(uid, "verify-failed", uid, invoice.id, paid.error);
+    await invalidateAccountCache(uid);
     return paid;
   }
 
@@ -536,6 +558,7 @@ export async function reviewInvoice(actor: string, invoiceId: string, decision: 
       [invoice.id, actor, note.trim()],
     );
     await audit(actor, "order-rejected", invoice.uid, invoice.id, note.trim());
+    await invalidateAccountCache(invoice.uid);
     return { ok: true as const };
   }
   const chainHash =
@@ -575,5 +598,6 @@ export async function grantAccount(
     await db.query(`INSERT INTO billing_ledger (uid, delta, reason) VALUES ($1, $2, 'admin-grant')`, [uid, credits]);
   }
   await audit(actor, "admin-grant", uid, null, input.note.trim());
+  await invalidateAccountCache(uid);
   return { ok: true as const, account: await ensureAccount(uid) };
 }

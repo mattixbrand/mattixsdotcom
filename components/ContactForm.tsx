@@ -25,7 +25,8 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
     event.preventDefault();
     setError("");
     setStatus("sending");
-    const form = new FormData(event.currentTarget);
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
 
     try {
       const response = await fetch("/api/contact", {
@@ -39,6 +40,7 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
           reference: form.get("reference"),
           company: form.get("company"),
           turnstileToken,
+          locale: window.location.pathname.split("/")[1] ?? "",
         }),
       });
       const payload = (await response.json()) as { error?: string; delivery?: string; href?: string };
@@ -53,7 +55,7 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
         return;
       }
       setStatus("sent");
-      event.currentTarget.reset();
+      formEl.reset();
       setPurpose(initialPurpose);
     } catch {
       setError(copy.errors.send);
@@ -105,6 +107,7 @@ export function ContactForm({ copy }: { copy: Dictionary["contact"] }) {
         {copy.company}
         <input name="company" tabIndex={-1} autoComplete="off" />
       </label>
+      <p className="fine-print">{copy.subscribeNote}</p>
       <TurnstileField action="contact" onToken={setTurnstileToken} />
       {error ? <p className="form-error">{error}</p> : null}
       {status === "mailto" ? (

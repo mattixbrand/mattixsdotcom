@@ -1,5 +1,6 @@
 import "server-only";
 import { billingDb } from "@/lib/billing/db";
+import { cacheDel, cacheGetJson, cacheSetJson, redisKeys } from "@/lib/redis";
 
 export type RegistrationStatus = "pending" | "unregistered" | "registered";
 
@@ -151,6 +152,9 @@ export async function ensureTaxTables() {
 }
 
 export async function listJurisdictions() {
+  const cached = await cacheGetJson<TaxJurisdiction[]>(redisKeys.tax);
+  if (cached?.length) return cached;
+
   await ensureTaxTables();
   const db = await billingDb();
   const rows = await db.query<JurisdictionRow>(
@@ -158,7 +162,9 @@ export async function listJurisdictions() {
      FROM tax_jurisdictions
      ORDER BY CASE code WHEN 'KH' THEN 1 WHEN 'HK' THEN 2 WHEN 'US' THEN 3 ELSE 4 END`,
   );
-  return rows.rows.map(asJurisdiction);
+  const jurisdictions = rows.rows.map(asJurisdiction);
+  await cacheSetJson(redisKeys.tax, jurisdictions, 60);
+  return jurisdictions;
 }
 
 export function jurisdictionCodeFor(country: string) {
@@ -240,5 +246,6 @@ export async function updateJurisdiction(
      VALUES ($1, 'tax-update', NULL, NULL, $2)`,
     [actor, `${code} ${status} collect=${collectTax} rate=${rateBps}`],
   );
+  await cacheDel(redisKeys.tax);
   return { ok: true as const, jurisdictions: await listJurisdictions() };
 }

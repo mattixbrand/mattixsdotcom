@@ -20,6 +20,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onAuthStateChanged(auth, (next) => {
       setUser(next);
       setReady(true);
+      if (!next || sessionStorage.getItem("mattix-subscribed") === next.uid) return;
+      sessionStorage.setItem("mattix-subscribed", next.uid);
+      const locale = window.location.pathname.split("/")[1] ?? "";
+      void next
+        .getIdToken()
+        .then((token) =>
+          fetch(`/api/account/security?locale=${encodeURIComponent(locale)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+        )
+        .catch(() => sessionStorage.removeItem("mattix-subscribed"));
     });
   }, []);
 

@@ -40,9 +40,19 @@ export function AdminBillingDesk({
   const { user, ready } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [jurisdictions, setJurisdictions] = useState<Jurisdiction[]>([]);
+  const [mailCounts, setMailCounts] = useState<{ account: number; contact: number; unsubscribed: number } | null>(null);
+
+  useEffect(() => {
+    if (!user || !allowed) return;
+    void user.getIdToken().then(async (token) => {
+      const response = await fetch("/api/mail/send", { headers: { Authorization: `Bearer ${token}` } });
+      if (response.ok) setMailCounts(await response.json());
+    }).catch(() => undefined);
+  }, [user, allowed]);
 
   async function load(token: string) {
     const response = await fetch("/api/billing/admin", { headers: { Authorization: `Bearer ${token}` } });
@@ -66,7 +76,7 @@ export function AdminBillingDesk({
         const response = await fetch("/api/billing/admin", { headers: { Authorization: `Bearer ${token}` } });
         const body = await response.json();
         if (response.status === 403) {
-          setError(copy.errors.admin);
+          setError(body.error === "verify" ? copy.errors.verify : copy.errors.admin);
           setAllowed(false);
           setOrders([]);
           return;
@@ -79,7 +89,7 @@ export function AdminBillingDesk({
         setError(copy.errors.load);
       }
     });
-  }, [user, copy.errors.admin, copy.errors.load]);
+  }, [user, copy.errors.admin, copy.errors.load, copy.errors.verify]);
 
   async function review(invoiceId: string, action: "approve" | "reject", note: string) {
     if (!user) return;
@@ -104,7 +114,8 @@ export function AdminBillingDesk({
   async function grant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
-    const form = new FormData(event.currentTarget);
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
     setBusy(true);
     setError("");
     try {
@@ -122,7 +133,7 @@ export function AdminBillingDesk({
         }),
       });
       if (!response.ok) throw new Error("grant");
-      event.currentTarget.reset();
+      formEl.reset();
     } catch {
       setError(copy.errors.confirm);
     } finally {
@@ -254,6 +265,85 @@ export function AdminBillingDesk({
       </section>
 
       <section className="sheet">
+        <h2>{copy.adminMailTitle}</h2>
+        <p>{copy.adminMailLead}</p>
+        {mailCounts ? (
+          <p>
+            {copy.adminMailCounts
+              .replace("{account}", String(mailCounts.account))
+              .replace("{contact}", String(mailCounts.contact))
+              .replace("{unsubscribed}", String(mailCounts.unsubscribed))}
+          </p>
+        ) : null}
+        <form
+          className="contact-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!user) return;
+            const form = new FormData(event.currentTarget);
+            setBusy(true);
+            setError("");
+            setNotice("");
+            void (async () => {
+              let cursor = "";
+              let sent = 0;
+              let total = 0;
+              try {
+                do {
+                  const token = await user.getIdToken();
+                  const response = await fetch("/api/mail/send", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({
+                      subject: String(form.get("subject") ?? ""),
+                      text: String(form.get("text") ?? ""),
+                      audience: String(form.get("audience") ?? "all"),
+                      only: String(form.get("only") ?? ""),
+                      cursor,
+                    }),
+                  });
+                  const body = (await response.json().catch(() => ({}))) as { sent?: number; total?: number; next?: string };
+                  if (!response.ok) throw new Error("mail");
+                  sent += body.sent ?? 0;
+                  total = body.total ?? total;
+                  cursor = body.next ?? "";
+                  setNotice(copy.adminMailSent.replace("{sent}", String(sent)).replace("{total}", String(total)));
+                } while (cursor);
+              } catch {
+                setError(copy.errors.confirm);
+              } finally {
+                setBusy(false);
+              }
+            })();
+          }}
+        >
+          <label>
+            {copy.adminMailAudience}
+            <select name="audience" defaultValue="all">
+              <option value="all">{copy.adminMailAll}</option>
+              <option value="account">{copy.adminMailAccounts}</option>
+              <option value="contact">{copy.adminMailContacts}</option>
+            </select>
+          </label>
+          <label>
+            {copy.adminMailOnly}
+            <input name="only" type="email" maxLength={120} />
+          </label>
+          <label>
+            {copy.adminMailSubject}
+            <input name="subject" required minLength={2} maxLength={120} />
+          </label>
+          <label>
+            {copy.adminMailBody}
+            <textarea name="text" required minLength={2} maxLength={4000} rows={5} />
+          </label>
+          <button className="button" type="submit" disabled={busy}>
+            {copy.adminMailSend}
+          </button>
+        </form>
+      </section>
+
+      <section className="sheet">
         <h2>{copy.adminTaxTitle}</h2>
         <p>{copy.adminTaxLead}</p>
         {jurisdictions.map((item) => (
@@ -303,6 +393,7 @@ export function AdminBillingDesk({
         ))}
       </section>
 
+      {notice ? <p className="sheet form-success">{notice}</p> : null}
       {error ? <p className="sheet form-error">{error}</p> : null}
     </div>
   );

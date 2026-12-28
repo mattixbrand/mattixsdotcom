@@ -1,5 +1,6 @@
 import "server-only";
 import { pricesUsd, type PriceSymbol } from "@/lib/finance/prices";
+import { cacheGetJson, cacheSetJson, redisKeys } from "@/lib/redis";
 
 export type MarketRow = {
   symbol: PriceSymbol;
@@ -27,9 +28,12 @@ function num(value: unknown) {
 }
 
 export async function marketSnapshot(): Promise<MarketRow[]> {
+  const cached = await cacheGetJson<MarketRow[]>(redisKeys.market);
+  if (cached?.length) return cached;
+
   const symbols: PriceSymbol[] = ["BTC", "ETH", "SOL"];
   const prices = await pricesUsd(symbols);
-  return Promise.all(
+  const rows = await Promise.all(
     symbols.map(async (symbol) => {
       const product = (await readJson(`https://api.coinbase.com/api/v3/brokerage/market/products/${symbol}-USD`)) as {
         price?: string;
@@ -59,4 +63,6 @@ export async function marketSnapshot(): Promise<MarketRow[]> {
       };
     }),
   );
+  await cacheSetJson(redisKeys.market, rows, 20);
+  return rows;
 }

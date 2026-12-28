@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BillingDesk } from "@/components/BillingDesk";
+import { MfaGate } from "@/components/MfaGate";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
 
@@ -26,7 +27,9 @@ export default async function BillingPage({ params }: { params: Promise<{ locale
         <h1>{dict.billing.title}</h1>
         <p>{dict.billing.lead}</p>
       </section>
-      <BillingDesk locale={locale} copy={dict.billing} finance={dict.finance} />
+      <MfaGate copy={dict.account}>
+        <BillingDesk locale={locale} copy={dict.billing} finance={dict.finance} />
+      </MfaGate>
     </main>
   );
 }

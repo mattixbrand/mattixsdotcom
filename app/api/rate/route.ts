@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { cryptoAssets, quoteFromPrice, type RateQuote } from "@/lib/crypto";
 import { pricesUsd, type PriceSymbol } from "@/lib/finance/prices";
 
 export async function GET(request: Request) {
+  await connection();
   const usd = Number(new URL(request.url).searchParams.get("usd"));
   if (!Number.isFinite(usd) || usd <= 0 || usd > 100000) {
     return Response.json({ error: "amount" }, { status: 400 });

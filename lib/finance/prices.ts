@@ -1,5 +1,6 @@
 import "server-only";
 import { serverSecrets } from "@/lib/env";
+import { cacheGetJson, cacheSetJson, redisKeys } from "@/lib/redis";
 
 export type PriceSymbol = "BTC" | "ETH" | "SOL";
 
@@ -60,17 +61,32 @@ async function coinbasePrice(symbol: PriceSymbol) {
 
 export async function pricesUsd(symbols: PriceSymbol[]) {
   const unique = [...new Set(symbols)];
-  const alchemy = await alchemyPrices(unique);
   const prices: Partial<Record<PriceSymbol, SpotPrice>> = {};
+  const missing: PriceSymbol[] = [];
 
   await Promise.all(
     unique.map(async (symbol) => {
-      if (alchemy[symbol]) {
-        prices[symbol] = { price: alchemy[symbol]!, source: "Alchemy" };
+      const cached = await cacheGetJson<SpotPrice>(redisKeys.price(symbol));
+      if (cached?.price) {
+        prices[symbol] = cached;
         return;
       }
-      const fallback = await coinbasePrice(symbol);
-      if (fallback) prices[symbol] = { price: fallback, source: "Coinbase" };
+      missing.push(symbol);
+    }),
+  );
+
+  if (missing.length === 0) return prices;
+
+  const alchemy = await alchemyPrices(missing);
+  await Promise.all(
+    missing.map(async (symbol) => {
+      if (alchemy[symbol]) {
+        prices[symbol] = { price: alchemy[symbol]!, source: "Alchemy" };
+      } else {
+        const fallback = await coinbasePrice(symbol);
+        if (fallback) prices[symbol] = { price: fallback, source: "Coinbase" };
+      }
+      if (prices[symbol]) await cacheSetJson(redisKeys.price(symbol), prices[symbol], 20);
     }),
   );
 

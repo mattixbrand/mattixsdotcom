@@ -1,19 +1,17 @@
 import { grantAccount, listReviewQueue, reviewInvoice } from "@/lib/billing/account";
 import { listJurisdictions, updateJurisdiction } from "@/lib/compliance/tax";
-import { isBillingAdmin } from "@/lib/env";
-import { bearerToken, verifySession } from "@/lib/firebase/verify";
+import { requireAdminSession } from "@/lib/account/session";
+import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 
 async function requireAdmin(request: Request) {
-  const token = bearerToken(request);
-  if (!token) return { error: Response.json({ error: "auth" }, { status: 401 }) };
-  const session = await verifySession(token);
-  if (!session) return { error: Response.json({ error: "auth" }, { status: 401 }) };
-  if (!isBillingAdmin(session.email)) return { error: Response.json({ error: "admin" }, { status: 403 }) };
-  return { session };
+  const auth = await requireAdminSession(request);
+  if (!auth.ok) return { error: auth.response };
+  return { session: auth.session };
 }
 
 export async function GET(request: Request) {
+  await connection();
   const auth = await requireAdmin(request);
   if ("error" in auth) return auth.error;
   try {

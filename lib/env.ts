@@ -23,6 +23,7 @@ export function serverSecrets() {
     billingAdminEmails: read("BILLING_ADMIN_EMAILS"),
     turnstileSecret: read("TURNSTILE_SECRET"),
     turnstileSiteKey: read("TURNSTILE_SITE_KEY") || read("NEXT_PUBLIC_TURNSTILE_SITE_KEY"),
+    redisUrl: read("REDIS_URL"),
   };
 }
 
@@ -60,5 +61,6 @@ export function configuredServices() {
     neonAuth: Boolean(secrets.neonAuthBaseUrl),
     neonDataApi: Boolean(secrets.neonDataApiUrl),
     neonStorage: Boolean(secrets.storageAccessKeyId && secrets.storageSecretAccessKey && secrets.storageEndpoint),
+    redis: Boolean(secrets.redisUrl),
   };
 }

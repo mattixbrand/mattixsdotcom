@@ -2,6 +2,7 @@ import { serverSecrets, solanaRpcEndpoints } from "@/lib/env";
 import { bitqueryBtcBalance, bitqueryEthBalance } from "@/lib/finance/bitquery";
 import { priceUsd } from "@/lib/finance/prices";
 import type { AddressLookup, FinanceChain, FlowTx } from "@/lib/finance/types";
+import { cacheGetJson, cacheSetJson, redisKeys } from "@/lib/redis";
 
 const symbols: Record<FinanceChain, string> = {
   btc: "BTC",
@@ -224,10 +225,13 @@ function summarize(
 }
 
 export async function lookupAddress(chain: FinanceChain, address: string) {
+  const cached = await cacheGetJson<AddressLookup>(redisKeys.lookup(chain, address));
+  if (cached?.address) return cached;
+
   const price = await priceUsd(symbols[chain] as "BTC" | "ETH" | "SOL");
-  if (chain === "btc") return lookupBtc(address, price);
-  if (chain === "eth") return lookupEth(address, price);
-  return lookupSol(address, price);
+  const lookup = chain === "btc" ? await lookupBtc(address, price) : chain === "eth" ? await lookupEth(address, price) : await lookupSol(address, price);
+  await cacheSetJson(redisKeys.lookup(chain, address), lookup, 30);
+  return lookup;
 }
 
 export function explainLookup(lookup: AddressLookup) {

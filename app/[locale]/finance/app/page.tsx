@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FinanceApp } from "@/components/FinanceApp";
+import { MfaGate } from "@/components/MfaGate";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
 
@@ -26,7 +27,9 @@ export default async function FinanceDashboardPage({ params }: { params: Promise
         <h1>{dict.finance.appTitle}</h1>
         <p>{dict.finance.appLead}</p>
       </section>
-      <FinanceApp locale={locale} copy={dict.finance} />
+      <MfaGate copy={dict.account}>
+        <FinanceApp locale={locale} copy={dict.finance} />
+      </MfaGate>
     </main>
   );
 }

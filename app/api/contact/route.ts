@@ -1,8 +1,11 @@
+import { after } from "next/server";
+import { clientIp, overLimit } from "@/lib/account/challenge";
 import { contactBody, contactSubject, mailtoHref, validateContact } from "@/lib/contact";
-import { site } from "@/lib/site";
+import { mailConfigured, sendMail, staffInboxes } from "@/lib/mail";
+import { unsubscribeUrl, upsertSubscriber } from "@/lib/mail/subscribe";
 import { verifyTurnstile } from "@/lib/turnstile";
 
-const recipients = [site.email, site.personalEmail];
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   let payload: Record<string, unknown>;
@@ -19,38 +22,43 @@ export async function POST(request: Request) {
   if (!challenge.ok) return Response.json({ error: "captcha" }, { status: 403 });
 
   const message = parsed.value;
-  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (await overLimit(`contact:${clientIp(request)}`, 8, 60 * 60).catch(() => false)) {
+    return Response.json({ error: "send" }, { status: 429 });
+  }
+  const subscriber = await upsertSubscriber({
+    email: message.email,
+    name: message.name,
+    source: "contact",
+    locale: typeof payload.locale === "string" ? payload.locale : "",
+  }).catch(() => null);
 
-  if (apiKey) {
-    const from = process.env.CONTACT_FROM?.trim() || "Mattix <onboarding@resend.dev>";
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: recipients,
-        reply_to: message.email,
-        subject: contactSubject(message),
-        text: contactBody(message),
-      }),
+  if (mailConfigured()) {
+    const sent = await sendMail({
+      to: staffInboxes(),
+      replyTo: message.email,
+      subject: contactSubject(message),
+      text: contactBody(message),
     });
-
-    if (!response.ok) {
-      return Response.json(
-        { error: "send" },
-        { status: 502 },
-      );
-    }
-
+    if (!sent.ok) return Response.json({ error: "send" }, { status: 502 });
+    after(async () => {
+      if (await overLimit(`contact-confirm:${message.email.toLowerCase()}`, 3, 60 * 60).catch(() => false)) return;
+      await sendMail({
+        to: message.email,
+        replyTo: staffInboxes()[0],
+        subject: "Mattix received your message",
+        text: `Hello ${message.name},\n\nMattix received your message. We will reply from the Mattix inbox.${
+          subscriber?.status === "subscribed"
+            ? `\n\nWe may send follow-ups and reminders to this address.\nUnsubscribe: ${unsubscribeUrl(subscriber)}`
+            : ""
+        }`,
+      }).catch(() => null);
+    });
     return Response.json({ ok: true, delivery: "sent" });
   }
 
   return Response.json({
     ok: true,
     delivery: "mailto",
-    href: mailtoHref(message, recipients),
+    href: mailtoHref(message, staffInboxes()),
   });
 }

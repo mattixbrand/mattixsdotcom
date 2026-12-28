@@ -3,7 +3,9 @@
 import { signOut } from "firebase/auth";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import { AccountSecurity } from "@/components/AccountSecurity";
 import { FinanceAuthForm } from "@/components/FinanceAuthForm";
+import { MfaGate } from "@/components/MfaGate";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 import { localePath, type Locale } from "@/lib/i18n/config";
@@ -33,21 +35,24 @@ export function AccountDesk({
   }
 
   return (
-    <section className="sheet account-desk">
-      <p className="eyebrow">{account.active}</p>
-      <h2>{user.displayName || account.account}</h2>
-      <p>{user.email}</p>
-      <div className="account-actions">
-        <a className="button" href={localePath(locale, "/finance/app")}>
-          {account.finance}
-        </a>
-        <a className="button ghost-ink" href={localePath(locale, "/billing")}>
-          {account.billing}
-        </a>
-        <button className="button ghost-ink" type="button" onClick={() => signOut(getFirebaseAuth())}>
-          {account.signOut}
-        </button>
-      </div>
-    </section>
+    <MfaGate copy={account}>
+      <section className="sheet account-desk">
+        <p className="eyebrow">{account.active}</p>
+        <h2>{user.displayName || account.account}</h2>
+        <p>{user.email}</p>
+        <div className="account-actions">
+          <a className="button" href={localePath(locale, "/finance/app")}>
+            {account.finance}
+          </a>
+          <a className="button ghost-ink" href={localePath(locale, "/billing")}>
+            {account.billing}
+          </a>
+          <button className="button ghost-ink" type="button" onClick={() => signOut(getFirebaseAuth())}>
+            {account.signOut}
+          </button>
+        </div>
+        <AccountSecurity copy={account} locale={locale} />
+      </section>
+    </MfaGate>
   );
 }
