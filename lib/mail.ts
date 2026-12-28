@@ -40,6 +40,10 @@ function recipients(to: string | string[]) {
   return Array.isArray(to) ? to : [to];
 }
 
+function companyMailbox(address: string) {
+  return address.trim().toLowerCase().split("@").at(-1) === "mattixs.com";
+}
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -157,10 +161,24 @@ async function sendResend(message: MailMessage) {
 
 export async function sendMail(input: MailMessage) {
   const message = { ...input, html: input.html ?? brandedHtml(input.subject, input.text) };
-  if (await sendCloudflare(message).catch(() => false)) return { ok: true as const, via: "cloudflare" as const };
-  if (await sendGmail(message).catch(() => false)) return { ok: true as const, via: "gmail" as const };
-  if (await sendResend(message).catch(() => false)) return { ok: true as const, via: "resend" as const };
-  return { ok: false as const, via: "none" as const };
+  const all = recipients(message.to).map((address) => address.trim()).filter(Boolean);
+  const internal = all.filter(companyMailbox);
+  const external = all.filter((address) => !companyMailbox(address));
+  let via: "cloudflare" | "gmail" | "resend" | "none" = "none";
+
+  if (external.length) {
+    const cloudflare = await sendCloudflare({ ...message, to: external }).catch(() => false);
+    const resent = cloudflare ? false : await sendResend({ ...message, to: external }).catch(() => false);
+    if (!cloudflare && !resent) return { ok: false as const, via: "none" as const };
+    via = cloudflare ? "cloudflare" : "resend";
+  }
+  if (internal.length) {
+    const gmail = await sendGmail({ ...message, to: internal }).catch(() => false);
+    if (!gmail) return { ok: false as const, via: "none" as const };
+    if (via === "none") via = "gmail";
+  }
+  if (!all.length) return { ok: false as const, via: "none" as const };
+  return { ok: true as const, via };
 }
 
 export function staffInboxes() {
