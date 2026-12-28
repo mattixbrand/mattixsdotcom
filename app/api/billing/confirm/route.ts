@@ -1,5 +1,6 @@
 import { confirmInvoice } from "@/lib/billing/account";
 import { bearerToken, verifySession } from "@/lib/firebase/verify";
+import { unstable_rethrow } from "next/navigation";
 
 export async function POST(request: Request) {
   const token = bearerToken(request);
@@ -23,7 +24,8 @@ export async function POST(request: Request) {
     const result = await confirmInvoice(session.uid, invoiceId, txHash, senderAddress);
     if (!result.ok) return Response.json({ error: result.error }, { status: 400 });
     return Response.json({ account: result.account, review: "review" in result ? result.review : false });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }

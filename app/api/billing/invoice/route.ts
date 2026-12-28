@@ -2,6 +2,7 @@ import { createInvoice } from "@/lib/billing/account";
 import { visitorCountry } from "@/lib/compliance/locale";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { bearerToken, verifySession } from "@/lib/firebase/verify";
+import { unstable_rethrow } from "next/navigation";
 
 export async function POST(request: Request) {
   const token = bearerToken(request);
@@ -26,7 +27,8 @@ export async function POST(request: Request) {
     if (!created) return Response.json({ error: "invoice" }, { status: 400 });
     if ("error" in created) return Response.json({ error: created.error }, { status: 409 });
     return Response.json({ invoice: created.invoice });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }

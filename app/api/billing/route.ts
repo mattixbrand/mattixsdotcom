@@ -5,6 +5,7 @@ import { bearerToken, verifySession } from "@/lib/firebase/verify";
 import { cryptoAssets } from "@/lib/crypto";
 import { visitorCountry } from "@/lib/compliance/locale";
 import { quoteTax } from "@/lib/compliance/tax";
+import { unstable_rethrow } from "next/navigation";
 
 export async function GET(request: Request) {
   const token = bearerToken(request);
@@ -34,7 +35,8 @@ export async function GET(request: Request) {
         address: asset.address,
       })),
     });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }

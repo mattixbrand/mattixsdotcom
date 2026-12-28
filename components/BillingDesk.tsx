@@ -237,11 +237,11 @@ export function BillingDesk({
             <p>
               {account.expired || account.usableCredits <= 0
                 ? copy.needTopUp
-                : fill(copy.expires, { date: new Date(account.expiresAt).toLocaleString() })}
+                : fill(copy.expires, { date: `${new Date(account.expiresAt).toISOString().replace("T", " ").slice(0, 16)} UTC` })}
             </p>
             <p>
               {account.planActive && account.planExpiresAt
-                ? fill(copy.planActive, { date: new Date(account.planExpiresAt).toLocaleString() })
+                ? fill(copy.planActive, { date: `${new Date(account.planExpiresAt).toISOString().replace("T", " ").slice(0, 16)} UTC` })
                 : copy.planFree}
             </p>
             <p>{fill(copy.walletLimit, { count: String(account.walletLimit) })}</p>
@@ -345,7 +345,7 @@ export function BillingDesk({
           ) : (
             <p>{fill(copy.manualPay, { id: invoice.publicId, usd: invoice.usd })}</p>
           )}
-          <p>{fill(copy.invoiceExpires, { date: new Date(invoice.expiresAt).toLocaleString() })}</p>
+          <p>{fill(copy.invoiceExpires, { date: `${new Date(invoice.expiresAt).toISOString().replace("T", " ").slice(0, 16)} UTC` })}</p>
           <form className="contact-form" onSubmit={confirmPayment}>
             <label>
               {invoice.method === "manual" ? copy.paymentReference : copy.txHash}

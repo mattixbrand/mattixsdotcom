@@ -4,6 +4,7 @@ import { analyzeLookup } from "@/lib/finance/intel";
 import { lookupAddress, explainLookup } from "@/lib/finance/lookup";
 import { isFinanceChain } from "@/lib/finance/types";
 import { normalizeAddress, validateWatchTarget } from "@/lib/finance/validate";
+import { unstable_rethrow } from "next/navigation";
 
 export async function POST(request: Request) {
   const token = bearerToken(request);
@@ -33,11 +34,13 @@ export async function POST(request: Request) {
     try {
       const lookup = await lookupAddress(chain, normalizeAddress(chain, address));
       return Response.json({ lookup, explain: explainLookup(lookup), intel: analyzeLookup(lookup), account });
-    } catch {
+    } catch (error) {
+      unstable_rethrow(error);
       await refundLookupCredit(uid);
       return Response.json({ error: "lookup" }, { status: 502 });
     }
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }

@@ -11,7 +11,9 @@ function pool() {
     globalForPg.mattixPool = new Pool({
       connectionString: url,
       ssl: { rejectUnauthorized: false },
-      max: 4,
+      max: process.env.VERCEL ? 1 : 4,
+      connectionTimeoutMillis: 8000,
+      idleTimeoutMillis: 10000,
     });
   }
   return globalForPg.mattixPool;

@@ -39,7 +39,9 @@ type JurisdictionRow = {
   notes: string;
 };
 
-const defaults: TaxJurisdiction[] = [
+const globalForTax = globalThis as { mattixTaxSchema?: Promise<void> };
+
+export const defaultJurisdictions: TaxJurisdiction[] = [
   {
     code: "KH",
     name: "Cambodia",
@@ -96,7 +98,7 @@ function asJurisdiction(row: JurisdictionRow): TaxJurisdiction {
   };
 }
 
-export async function ensureTaxTables() {
+async function migrateTaxTables() {
   const db = await billingDb();
   await db.query(`
     CREATE TABLE IF NOT EXISTS tax_jurisdictions (
@@ -112,7 +114,7 @@ export async function ensureTaxTables() {
       updated_by TEXT NOT NULL DEFAULT ''
     )
   `);
-  for (const item of defaults) {
+  for (const item of defaultJurisdictions) {
     await db.query(
       `INSERT INTO tax_jurisdictions
         (code, name, registration_status, tax_name, tax_id, rate_bps, collect_tax, notes)
@@ -138,6 +140,16 @@ export async function ensureTaxTables() {
   await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS subtotal_cents INTEGER`);
 }
 
+export async function ensureTaxTables() {
+  if (!globalForTax.mattixTaxSchema) globalForTax.mattixTaxSchema = migrateTaxTables();
+  try {
+    await globalForTax.mattixTaxSchema;
+  } catch (error) {
+    globalForTax.mattixTaxSchema = undefined;
+    throw error;
+  }
+}
+
 export async function listJurisdictions() {
   await ensureTaxTables();
   const db = await billingDb();
@@ -154,10 +166,13 @@ export function jurisdictionCodeFor(country: string) {
   return "OTHER";
 }
 
-export async function quoteTax(country: string, subtotalCents: number): Promise<TaxQuote> {
-  const jurisdictions = await listJurisdictions();
+export function quoteTaxFrom(
+  jurisdictions: TaxJurisdiction[],
+  country: string,
+  subtotalCents: number,
+): TaxQuote {
   const code = jurisdictionCodeFor(country);
-  const row = jurisdictions.find((item) => item.code === code) ?? defaults[3];
+  const row = jurisdictions.find((item) => item.code === code) ?? defaultJurisdictions[3];
   const canCollect =
     row.registrationStatus === "registered" && row.collectTax && row.rateBps > 0 && Boolean(row.taxId.trim());
   const taxCents = canCollect ? Math.round((subtotalCents * row.rateBps) / 10000) : 0;
@@ -181,6 +196,10 @@ export async function quoteTax(country: string, subtotalCents: number): Promise<
     totalCents: subtotalCents + taxCents,
     reason,
   };
+}
+
+export async function quoteTax(country: string, subtotalCents: number): Promise<TaxQuote> {
+  return quoteTaxFrom(await listJurisdictions(), country, subtotalCents);
 }
 
 export async function updateJurisdiction(

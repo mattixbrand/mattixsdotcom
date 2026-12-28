@@ -4,6 +4,7 @@ import { buildPortfolio } from "@/lib/finance/intel";
 import { lookupAddress } from "@/lib/finance/lookup";
 import { isFinanceChain, type AddressLookup } from "@/lib/finance/types";
 import { normalizeAddress, validateWatchTarget } from "@/lib/finance/validate";
+import { unstable_rethrow } from "next/navigation";
 
 export async function POST(request: Request) {
   const token = bearerToken(request);
@@ -42,12 +43,14 @@ export async function POST(request: Request) {
       if (!account) return Response.json({ error: "credits", account, portfolio: buildPortfolio(lookups) }, { status: 402 });
       try {
         lookups.push(await lookupAddress(wallet.chain, normalizeAddress(wallet.chain, wallet.address)));
-      } catch {
+      } catch (error) {
+        unstable_rethrow(error);
         await refundLookupCredit(session.uid);
       }
     }
     return Response.json({ portfolio: buildPortfolio(lookups), account });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }

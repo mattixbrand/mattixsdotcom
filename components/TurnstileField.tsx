@@ -35,7 +35,10 @@ export function TurnstileField({
   useEffect(() => {
     let cancelled = false;
     void fetch("/api/compliance")
-      .then((response) => response.json())
+      .then(async (response) => {
+        if (!response.ok) return {};
+        return (await response.json()) as { turnstileSiteKey?: string };
+      })
       .then((body: { turnstileSiteKey?: string }) => {
         if (!cancelled) setSitekey(body.turnstileSiteKey ?? "");
       })

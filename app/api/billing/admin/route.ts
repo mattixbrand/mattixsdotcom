@@ -2,6 +2,7 @@ import { grantAccount, listReviewQueue, reviewInvoice } from "@/lib/billing/acco
 import { listJurisdictions, updateJurisdiction } from "@/lib/compliance/tax";
 import { isBillingAdmin } from "@/lib/env";
 import { bearerToken, verifySession } from "@/lib/firebase/verify";
+import { unstable_rethrow } from "next/navigation";
 
 async function requireAdmin(request: Request) {
   const token = bearerToken(request);
@@ -17,7 +18,8 @@ export async function GET(request: Request) {
   if ("error" in auth) return auth.error;
   try {
     return Response.json({ orders: await listReviewQueue(), jurisdictions: await listJurisdictions() });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }
@@ -69,7 +71,8 @@ export async function POST(request: Request) {
       return Response.json(result);
     }
     return Response.json({ error: "action" }, { status: 400 });
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return Response.json({ error: "billing" }, { status: 502 });
   }
 }
