@@ -1,5 +1,5 @@
 import "server-only";
-import { billingDb } from "@/lib/billing/db";
+import { billingDb, migrateOnce } from "@/lib/billing/db";
 import { decryptSecret, encryptSecret, hashSecret, randomRecoveryCodes } from "@/lib/account/crypto";
 
 export type AccountSecurity = {
@@ -36,41 +36,43 @@ type PasskeyRow = {
 const globalForSecurity = globalThis as { mattixSecuritySchemaV2?: Promise<void> };
 
 async function migrateSecurity() {
-  const db = await billingDb();
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS account_security (
-      uid TEXT PRIMARY KEY,
-      totp_secret TEXT,
-      totp_pending TEXT,
-      totp_enabled BOOLEAN NOT NULL DEFAULT false,
-      phone TEXT,
-      phone_verified BOOLEAN NOT NULL DEFAULT false,
-      email_verified BOOLEAN NOT NULL DEFAULT false,
-      recovery_hashes TEXT[] NOT NULL DEFAULT '{}',
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS account_passkeys (
-      credential_id TEXT PRIMARY KEY,
-      uid TEXT NOT NULL,
-      public_key TEXT NOT NULL,
-      counter BIGINT NOT NULL DEFAULT 0,
-      transports TEXT[],
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await db.query(`ALTER TABLE account_security ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false`);
-  await db.query(`CREATE INDEX IF NOT EXISTS account_passkeys_uid_idx ON account_passkeys (uid)`);
-  await db.query(`ALTER TABLE account_passkeys ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'passkey'`);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS account_challenges (
-      key TEXT PRIMARY KEY,
-      value JSONB NOT NULL,
-      expires_at TIMESTAMPTZ NOT NULL
-    )
-  `);
-  await db.query(`CREATE INDEX IF NOT EXISTS account_challenges_expires_idx ON account_challenges (expires_at)`);
+  await billingDb();
+  await migrateOnce("security", 1, (sql) => {
+    sql(`
+      CREATE TABLE IF NOT EXISTS account_security (
+        uid TEXT PRIMARY KEY,
+        totp_secret TEXT,
+        totp_pending TEXT,
+        totp_enabled BOOLEAN NOT NULL DEFAULT false,
+        phone TEXT,
+        phone_verified BOOLEAN NOT NULL DEFAULT false,
+        email_verified BOOLEAN NOT NULL DEFAULT false,
+        recovery_hashes TEXT[] NOT NULL DEFAULT '{}',
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    sql(`
+      CREATE TABLE IF NOT EXISTS account_passkeys (
+        credential_id TEXT PRIMARY KEY,
+        uid TEXT NOT NULL,
+        public_key TEXT NOT NULL,
+        counter BIGINT NOT NULL DEFAULT 0,
+        transports TEXT[],
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    sql(`ALTER TABLE account_security ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false`);
+    sql(`CREATE INDEX IF NOT EXISTS account_passkeys_uid_idx ON account_passkeys (uid)`);
+    sql(`ALTER TABLE account_passkeys ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'passkey'`);
+    sql(`
+      CREATE TABLE IF NOT EXISTS account_challenges (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL
+      )
+    `);
+    sql(`CREATE INDEX IF NOT EXISTS account_challenges_expires_idx ON account_challenges (expires_at)`);
+  });
 }
 
 export async function securityDb() {

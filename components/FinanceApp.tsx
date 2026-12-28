@@ -291,7 +291,7 @@ export function FinanceApp({ locale, copy }: { locale: Locale; copy: Dictionary[
         <div className="account-actions">
           <a className="button ghost-ink" href={localePath(locale, "/billing")}>
             {credits
-              ? `${copy.credits}: ${credits.usableCredits} · ${wallets.length}/${credits.walletLimit}`
+              ? `${copy.topUp} · ${copy.credits}: ${credits.usableCredits} · ${wallets.length}/${credits.walletLimit}`
               : copy.topUp}
           </a>
           <button className="button" type="button" onClick={() => signOut(getFirebaseAuth())}>

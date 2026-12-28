@@ -53,7 +53,10 @@ export async function readAccountSession(request: Request): Promise<AccountSessi
   };
 }
 
-export async function requireAccountSession(request: Request, options?: { allowPendingMfa?: boolean }) {
+export async function requireAccountSession(
+  request: Request,
+  options?: { allowPendingMfa?: boolean; allowUnverified?: boolean },
+) {
   let session: AccountSession | null;
   try {
     session = await readAccountSession(request);
@@ -63,6 +66,9 @@ export async function requireAccountSession(request: Request, options?: { allowP
   if (!session) return { ok: false as const, response: Response.json({ error: "auth" }, { status: 401 }) };
   if (!options?.allowPendingMfa && session.mfaRequired && !session.mfaOk) {
     return { ok: false as const, response: Response.json({ error: "mfa" }, { status: 403 }) };
+  }
+  if (!options?.allowUnverified && !session.emailVerified) {
+    return { ok: false as const, response: Response.json({ error: "verify" }, { status: 403 }) };
   }
   return { ok: true as const, session, token: bearerToken(request) };
 }

@@ -35,24 +35,29 @@ function senderMatches(actual: string, expected?: string) {
 async function verifyEth(check: PaymentCheck) {
   if (!/^0x[a-fA-F0-9]{64}$/.test(check.txHash)) return { ok: false as const, error: "hash" };
   const alchemy = serverSecrets().alchemyApiKey;
-  const endpoint = alchemy ? `https://eth-mainnet.g.alchemy.com/v2/${alchemy}` : "https://cloudflare-eth.com";
-  const [txBody, receiptBody, headBody] = await Promise.all([
+  const endpoints = [
+    ...(alchemy ? [`https://eth-mainnet.g.alchemy.com/v2/${alchemy}`] : []),
+    "https://ethereum-rpc.publicnode.com",
+  ];
+  const rpc = (endpoint: string, method: string, params: unknown[]) =>
     readJson(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getTransactionByHash", params: [check.txHash] }),
-    }),
-    readJson(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getTransactionReceipt", params: [check.txHash] }),
-    }),
-    readJson(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
-    }),
-  ]);
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+  let endpoint = endpoints[0]!;
+  let txBody: unknown = null;
+  let receiptBody: unknown = null;
+  let headBody: unknown = null;
+  for (const candidate of endpoints) {
+    endpoint = candidate;
+    [txBody, receiptBody, headBody] = await Promise.all([
+      rpc(candidate, "eth_getTransactionByHash", [check.txHash]),
+      rpc(candidate, "eth_getTransactionReceipt", [check.txHash]),
+      rpc(candidate, "eth_blockNumber", []),
+    ]);
+    if ((headBody as { result?: string } | null)?.result && (txBody as { result?: unknown } | null)?.result) break;
+  }
   const tx = (txBody as { result?: { to?: string; from?: string; value?: string; blockNumber?: string } } | null)?.result;
   const receipt = (receiptBody as { result?: { status?: string } } | null)?.result;
   if (!tx || !receipt || receipt.status !== "0x1" || !tx.blockNumber) return { ok: false as const, error: "pending" };

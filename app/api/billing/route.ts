@@ -4,7 +4,7 @@ import { isBillingAdmin } from "@/lib/env";
 import { requireAccountSession } from "@/lib/account/session";
 import { cryptoAssets } from "@/lib/crypto";
 import { visitorCountry } from "@/lib/compliance/locale";
-import { quoteTax } from "@/lib/compliance/tax";
+import { defaultJurisdictions, quoteTax, quoteTaxFrom } from "@/lib/compliance/tax";
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 
@@ -15,10 +15,12 @@ export async function GET(request: Request) {
   const session = auth.session;
 
   try {
-    const account = await ensureAccount(session.uid, session.email);
-    const invoices = await listInvoices(session.uid);
     const country = visitorCountry(request.headers);
-    const tax = await quoteTax(country, 0);
+    const [account, invoices, tax] = await Promise.all([
+      ensureAccount(session.uid, session.email),
+      listInvoices(session.uid),
+      quoteTax(country, 0).catch(() => quoteTaxFrom(defaultJurisdictions, country, 0)),
+    ]);
     return Response.json({
       account,
       invoices,

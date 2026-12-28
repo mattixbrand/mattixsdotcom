@@ -12,15 +12,16 @@ export const maxDuration = 60;
 
 export async function GET(request: Request) {
   await connection();
-  const auth = await requireAccountSession(request, { allowPendingMfa: true });
+  const auth = await requireAccountSession(request, { allowPendingMfa: true, allowUnverified: true });
   if (!auth.ok) return auth.response;
   const { session } = auth;
   try {
     const security = session.security;
     const locale = new URL(request.url).searchParams.get("locale") ?? "";
-    const subscription = session.email
-      ? await registerAccountSubscriber({ uid: session.uid, email: session.email, locale }).catch(() => null)
-      : null;
+    const subscription =
+      session.email && session.emailVerified && session.mfaOk
+        ? await registerAccountSubscriber({ uid: session.uid, email: session.email, locale }).catch(() => null)
+        : null;
     if (!session.mfaOk) {
       return Response.json({
         mfaRequired: true,

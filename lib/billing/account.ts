@@ -159,12 +159,14 @@ export async function ensureAccount(uid: string, email = "") {
   if (cached) return cached;
 
   const db = await billingDb();
-  const existing = await db.query<AccountRow>(
-    "SELECT credits, expires_at, plan, plan_expires_at FROM billing_accounts WHERE uid = $1",
+  const existing = await db.query<AccountRow & { email: string | null }>(
+    "SELECT email, credits, expires_at, plan, plan_expires_at FROM billing_accounts WHERE uid = $1",
     [uid],
   );
   if (existing.rows[0]) {
-    if (email) await db.query(`UPDATE billing_accounts SET email = $2, updated_at = now() WHERE uid = $1`, [uid, email]);
+    if (email && existing.rows[0].email !== email) {
+      await db.query(`UPDATE billing_accounts SET email = $2, updated_at = now() WHERE uid = $1`, [uid, email]);
+    }
     const account = asAccount(existing.rows[0]);
     await cacheSetJson(redisKeys.account(uid), account, 15);
     return account;
@@ -270,9 +272,7 @@ export async function createInvoice(uid: string, packId: string, assetId: string
   const pack = getPack(packId);
   if (!pack) return null;
   if (method !== "crypto" && method !== "manual") return null;
-  await ensureAccount(uid);
-  await expireOpenOrders(uid);
-  const tax = await quoteTax(country, Math.round(pack.usd * 100));
+  const [, , tax] = await Promise.all([ensureAccount(uid), expireOpenOrders(uid), quoteTax(country, Math.round(pack.usd * 100))]);
   const totalUsd = tax.totalCents / 100;
 
   const db = await billingDb();
@@ -342,7 +342,7 @@ export async function createInvoice(uid: string, packId: string, assetId: string
   const asset = cryptoAssets.find((item) => item.id === assetId);
   if (!asset) return null;
   const price = await priceUsd(asset.symbol as PriceSymbol);
-  if (!price) return null;
+  if (!price) return { error: "price" as const };
   const quote = quoteFromPrice(totalUsd, price, asset.decimals);
   if (!quote) return null;
   const units = uniqueUnits(BigInt(quote.units), asset.decimals, id);
@@ -401,7 +401,21 @@ export async function createInvoice(uid: string, packId: string, assetId: string
   };
 }
 
+export async function cancelInvoice(uid: string, invoiceId: string) {
+  const db = await billingDb();
+  const result = await db.query(
+    `UPDATE billing_invoices SET status = 'cancelled', updated_at = now()
+     WHERE id = $1 AND uid = $2 AND status = 'pending'`,
+    [invoiceId, uid],
+  );
+  if (!result.rowCount) return false;
+  await audit(uid, "order-cancelled", uid, invoiceId, "cancelled by account");
+  await invalidateAccountCache(uid);
+  return true;
+}
+
 async function fulfillInvoice(invoice: InvoiceRow, actor: string, hash: string | null, note: string) {
+  await ensureAccount(invoice.uid);
   const db = await billingDb();
   const client = await db.connect();
   try {
@@ -494,12 +508,6 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
     return { ok: true as const, review: true as const, account: await ensureAccount(uid) };
   }
 
-  await db.query(`UPDATE billing_invoices SET status = 'verifying', sender_address = $2, updated_at = now() WHERE id = $1`, [
-    invoice.id,
-    senderAddress.trim() || null,
-  ]);
-  await invalidateAccountCache(uid);
-
   const paid = await verifyPayment({
     asset: invoice.asset as CryptoAssetId,
     address: invoice.address,
@@ -508,9 +516,14 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
     notBefore: invoice.created_at,
     senderAddress: senderAddress.trim() || undefined,
   });
+  if (!paid.ok && paid.error === "hash") return paid;
+  await db.query(
+    `UPDATE billing_invoices SET sender_address = COALESCE($2, sender_address), updated_at = now() WHERE id = $1`,
+    [invoice.id, senderAddress.trim() || null],
+  );
   if (!paid.ok) {
     const nextStatus = paid.error === "pending" ? "verifying" : "needs_review";
-    await db.query(`UPDATE billing_invoices SET status = $2, payment_reference = $3, updated_at = now() WHERE id = $1`, [
+    await db.query(`UPDATE billing_invoices SET status = $2, payment_reference = $3, updated_at = now() WHERE id = $1 AND status <> 'paid'`, [
       invoice.id,
       nextStatus,
       txHash.trim(),

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
-import { confirmEmailVerification, confirmPasswordReset, startEmailVerification, startPasswordReset } from "@/lib/account/auth-mail";
+import { confirmEmailVerification, confirmPasswordReset, emailVerificationPending, startEmailVerification, startPasswordReset } from "@/lib/account/auth-mail";
 import { clientIp } from "@/lib/account/challenge";
 import { requireAccountSession } from "@/lib/account/session";
 
@@ -33,9 +33,15 @@ export async function POST(request: Request) {
       return Response.json({ ok: true });
     }
 
-    const auth = await requireAccountSession(request);
+    const auth = await requireAccountSession(request, { allowUnverified: true });
     if (!auth.ok) return auth.response;
+    if (auth.session.emailVerified && (action === "verify-start" || action === "verify-confirm")) {
+      return Response.json({ ok: true, verified: true });
+    }
     if (action === "verify-start") {
+      if (payload.ifNeeded === true && (await emailVerificationPending(auth.session.uid))) {
+        return Response.json({ ok: true, pending: true });
+      }
       const result = await startEmailVerification(auth.session.uid, auth.session.email);
       if (result === "limit") return Response.json({ error: "limit" }, { status: 429 });
       if (result !== "ok") return Response.json({ error: "send" }, { status: 502 });

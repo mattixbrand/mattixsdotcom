@@ -6,7 +6,7 @@ export type PriceSymbol = "BTC" | "ETH" | "SOL";
 
 export type SpotPrice = {
   price: number;
-  source: "Alchemy" | "Coinbase";
+  source: "Alchemy" | "Coinbase" | "Kraken";
 };
 
 const coinbasePairs: Record<PriceSymbol, string> = {
@@ -17,7 +17,7 @@ const coinbasePairs: Record<PriceSymbol, string> = {
 
 async function readJson(url: string, init?: RequestInit) {
   try {
-    const response = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const response = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(5000) });
     if (!response.ok) return null;
     const type = response.headers.get("content-type") ?? "";
     if (!type.includes("json")) return null;
@@ -59,6 +59,15 @@ async function coinbasePrice(symbol: PriceSymbol) {
   return asPrice(body?.data?.amount);
 }
 
+async function krakenPrice(symbol: PriceSymbol) {
+  const pair = symbol === "BTC" ? "XBTUSD" : `${symbol}USD`;
+  const body = (await readJson(`https://api.kraken.com/0/public/Ticker?pair=${pair}`)) as {
+    result?: Record<string, { c?: string[] }>;
+  } | null;
+  const ticker = Object.values(body?.result ?? {})[0];
+  return asPrice(ticker?.c?.[0]);
+}
+
 export async function pricesUsd(symbols: PriceSymbol[]) {
   const unique = [...new Set(symbols)];
   const prices: Partial<Record<PriceSymbol, SpotPrice>> = {};
@@ -85,6 +94,10 @@ export async function pricesUsd(symbols: PriceSymbol[]) {
       } else {
         const fallback = await coinbasePrice(symbol);
         if (fallback) prices[symbol] = { price: fallback, source: "Coinbase" };
+        else {
+          const kraken = await krakenPrice(symbol);
+          if (kraken) prices[symbol] = { price: kraken, source: "Kraken" };
+        }
       }
       if (prices[symbol]) await cacheSetJson(redisKeys.price(symbol), prices[symbol], 20);
     }),

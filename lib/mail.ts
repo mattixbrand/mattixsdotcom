@@ -83,34 +83,50 @@ async function sendCloudflare(message: MailMessage) {
   if (!response.ok) return false;
   const body = (await response.json().catch(() => null)) as {
     success?: boolean;
-    result?: { permanent_bounces?: string[] };
+    result?: { permanent_bounces?: string[]; delivered?: string[]; queued?: string[] };
   } | null;
-  if (body?.success === false) return false;
-  return !(body?.result?.permanent_bounces?.length);
+  if (!body || body.success === false) return false;
+  const result = body.result;
+  if (result?.permanent_bounces?.length) return false;
+  if (Array.isArray(result?.delivered) && Array.isArray(result?.queued)) {
+    return result.delivered.length + result.queued.length > 0;
+  }
+  return true;
+}
+
+function gmailTransport(pass: string) {
+  return nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+    auth: { user: gmailUser(), pass },
+  });
 }
 
 async function sendGmail(message: MailMessage) {
   const pass = gmailPass();
   if (!pass) return false;
-  globalForMail.mattixGmail ??= nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    pool: true,
-    maxConnections: 3,
-    connectionTimeout: 10000,
-    socketTimeout: 20000,
-    auth: { user: gmailUser(), pass },
-  });
-  await globalForMail.mattixGmail.sendMail({
+  const mail = {
     from: `Mattix <${gmailUser()}>`,
     to: message.to,
     subject: message.subject,
     text: message.text,
     html: message.html,
     replyTo: message.replyTo || noReplyEmail(),
-  });
-  return true;
+  };
+  globalForMail.mattixGmail ??= gmailTransport(pass);
+  try {
+    const info = await globalForMail.mattixGmail.sendMail(mail);
+    return (info.accepted?.length ?? 1) > 0;
+  } catch {
+    globalForMail.mattixGmail.close();
+    globalForMail.mattixGmail = gmailTransport(pass);
+    const info = await globalForMail.mattixGmail.sendMail(mail);
+    return (info.accepted?.length ?? 1) > 0;
+  }
 }
 
 async function sendResend(message: MailMessage) {

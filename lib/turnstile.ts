@@ -1,6 +1,7 @@
 import "server-only";
 
 export function turnstileSiteKey() {
+  if (!process.env.TURNSTILE_SECRET?.trim()) return "";
   return process.env.TURNSTILE_SITE_KEY?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 }
 

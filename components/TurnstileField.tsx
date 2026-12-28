@@ -10,6 +10,8 @@ type TurnstileApi = {
       sitekey: string;
       action: string;
       callback: (token: string) => void;
+      "expired-callback"?: () => void;
+      "error-callback"?: () => void;
     },
   ) => string;
   reset: (widgetId: string) => void;
@@ -24,9 +26,11 @@ declare global {
 export function TurnstileField({
   action,
   onToken,
+  resetKey = 0,
 }: {
   action: string;
   onToken: (token: string) => void;
+  resetKey?: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -56,8 +60,15 @@ export function TurnstileField({
       sitekey,
       action,
       callback: onToken,
+      "expired-callback": () => onToken(""),
+      "error-callback": () => onToken(""),
     });
   }, [sitekey, action, onToken]);
+
+  useEffect(() => {
+    if (!resetKey || !widgetId.current || !window.turnstile) return;
+    window.turnstile.reset(widgetId.current);
+  }, [resetKey]);
 
   if (!sitekey) return null;
 
@@ -72,6 +83,8 @@ export function TurnstileField({
             sitekey,
             action,
             callback: onToken,
+            "expired-callback": () => onToken(""),
+            "error-callback": () => onToken(""),
           });
         }}
       />

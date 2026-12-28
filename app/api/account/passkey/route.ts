@@ -10,7 +10,7 @@ import { deletePasskey, ensureRecoveryCodes, listPasskeys, savePasskey } from "@
 import { relyingParty, webauthnKey } from "@/lib/account/webauthn";
 
 export async function POST(request: Request) {
-  const auth = await requireAccountSession(request, { allowPendingMfa: true });
+  const auth = await requireAccountSession(request, { allowPendingMfa: true, allowUnverified: true });
   if (!auth.ok) return auth.response;
 
   let payload: Record<string, unknown> = {};
@@ -40,6 +40,7 @@ export async function POST(request: Request) {
   }
 
   if (!auth.session.mfaOk) return Response.json({ error: "mfa" }, { status: 403 });
+  if (!auth.session.emailVerified) return Response.json({ error: "verify" }, { status: 403 });
 
   if (action === "register-options") {
     const securityKey = payload.attachment === "cross-platform";

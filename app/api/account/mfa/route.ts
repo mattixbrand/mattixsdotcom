@@ -6,7 +6,7 @@ import { verifyTotp } from "@/lib/account/totp";
 import { relyingParty, webauthnKey } from "@/lib/account/webauthn";
 
 export async function POST(request: Request) {
-  const auth = await requireAccountSession(request, { allowPendingMfa: true });
+  const auth = await requireAccountSession(request, { allowPendingMfa: true, allowUnverified: true });
   if (!auth.ok) return auth.response;
 
   let payload: Record<string, unknown>;

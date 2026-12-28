@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
-import { billingDb } from "@/lib/billing/db";
+import { billingDb, migrateOnce } from "@/lib/billing/db";
 import { listAccountEmails } from "@/lib/firebase/admin";
 import { isLocale } from "@/lib/i18n/config";
 import { sendMail } from "@/lib/mail";
@@ -18,22 +18,25 @@ export type MailSubscriber = {
 const globalForMail = globalThis as { mattixMailSchema?: Promise<void> };
 
 async function migrateMail() {
-  const db = await billingDb();
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS mail_subscribers (
-      email TEXT PRIMARY KEY,
-      name TEXT,
-      uid TEXT,
-      source TEXT NOT NULL,
-      locale TEXT,
-      status TEXT NOT NULL DEFAULT 'subscribed',
-      token TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await db.query(`CREATE INDEX IF NOT EXISTS mail_subscribers_uid_idx ON mail_subscribers (uid)`);
-  await db.query(`CREATE INDEX IF NOT EXISTS mail_subscribers_status_idx ON mail_subscribers (status)`);
+  await billingDb();
+  await migrateOnce("mail", 1, (sql) => {
+    sql(`
+      CREATE TABLE IF NOT EXISTS mail_subscribers (
+        email TEXT PRIMARY KEY,
+        name TEXT,
+        uid TEXT,
+        source TEXT NOT NULL,
+        locale TEXT,
+        status TEXT NOT NULL DEFAULT 'subscribed',
+        token TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    sql(`CREATE INDEX IF NOT EXISTS mail_subscribers_uid_idx ON mail_subscribers (uid)`);
+    sql(`CREATE INDEX IF NOT EXISTS mail_subscribers_status_idx ON mail_subscribers (status)`);
+    sql(`CREATE INDEX IF NOT EXISTS mail_subscribers_token_idx ON mail_subscribers (token)`);
+  });
 }
 
 export async function mailDb() {

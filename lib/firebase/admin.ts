@@ -1,50 +1,86 @@
 import "server-only";
+import { createSign } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { applicationDefault, cert, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { firebaseConfig } from "@/lib/firebase/config";
 
-function serviceAccount() {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as { project_id?: string; client_email?: string; private_key?: string };
-  } catch {
-    return null;
-  }
-}
+type ServiceAccount = { project_id?: string; client_email?: string; private_key?: string };
+type IdentityUser = { localId?: string; email?: string; displayName?: string; disabled?: boolean };
 
-export function firebaseAdminApp(): App | null {
-  if (getApps()[0]) return getApps()[0]!;
-  const account = serviceAccount();
-  try {
-    if (account?.client_email && account.private_key) {
-      return initializeApp({
-        credential: cert({
-          projectId: account.project_id || firebaseConfig.projectId,
-          clientEmail: account.client_email,
-          privateKey: account.private_key.replace(/\\n/g, "\n"),
-        }),
-        projectId: firebaseConfig.projectId,
-      });
+const globalForAdmin = globalThis as { mattixFirebaseToken?: { value: string; expiresAt: number } };
+const TIMEOUT_MS = 8000;
+
+function parseAccount(raw: string): ServiceAccount | null {
+  const text = raw.trim();
+  if (!text) return null;
+  for (const candidate of [text, Buffer.from(text, "base64").toString("utf8")]) {
+    try {
+      const account = JSON.parse(candidate) as ServiceAccount;
+      if (account?.client_email && account.private_key) return account;
+    } catch {
+      // Try the next encoding.
     }
-    if (process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim()) {
-      return initializeApp({
-        credential: applicationDefault(),
-        projectId: firebaseConfig.projectId,
-      });
-    }
-  } catch {
-    return null;
   }
   return null;
 }
 
-export function firebaseAdminAuth() {
-  const app = firebaseAdminApp();
-  return app ? getAuth(app) : null;
+async function serviceAccount() {
+  const inline = parseAccount(process.env.FIREBASE_SERVICE_ACCOUNT ?? "");
+  if (inline) return inline;
+  const file = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+  if (!file) return null;
+  try {
+    return parseAccount(await readFile(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function base64url(value: string | Buffer) {
+  return Buffer.from(value).toString("base64url");
+}
+
+async function serviceAccessToken() {
+  const cached = globalForAdmin.mattixFirebaseToken;
+  if (cached && cached.expiresAt > Date.now() + 60_000) return cached.value;
+  const account = await serviceAccount();
+  if (!account?.client_email || !account.private_key) return "";
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claims = base64url(
+      JSON.stringify({
+        iss: account.client_email,
+        scope: "https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform",
+        aud: "https://oauth2.googleapis.com/token",
+        iat: now,
+        exp: now + 3600,
+      }),
+    );
+    const signer = createSign("RSA-SHA256");
+    signer.update(`${header}.${claims}`);
+    const signature = signer.sign(account.private_key.replace(/\\n/g, "\n")).toString("base64url");
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: `${header}.${claims}.${signature}`,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return "";
+    const body = (await response.json()) as { access_token?: string; expires_in?: number };
+    if (!body.access_token) return "";
+    globalForAdmin.mattixFirebaseToken = {
+      value: body.access_token,
+      expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
+    };
+    return body.access_token;
+  } catch {
+    return "";
+  }
 }
 
 async function cliAccessToken() {
@@ -67,6 +103,7 @@ async function cliAccessToken() {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const next = (await response.json()) as { access_token?: string };
     return next.access_token ?? "";
@@ -75,82 +112,64 @@ async function cliAccessToken() {
   }
 }
 
-async function adminFetch(path: string, payload: Record<string, unknown>) {
-  const token = await cliAccessToken();
+async function accessToken() {
+  return (await serviceAccessToken()) || (await cliAccessToken());
+}
+
+async function adminFetch<T>(path: string, payload: Record<string, unknown>): Promise<T | null> {
+  const token = await accessToken();
   if (!token) return null;
-  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${firebaseConfig.projectId}${path}`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) return null;
-  return response.json();
+  try {
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${firebaseConfig.projectId}${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
 }
 
 export async function findAccountUid(email: string): Promise<{ available: boolean; uid: string }> {
-  const auth = firebaseAdminAuth();
-  if (auth) {
-    try {
-      const user = await auth.getUserByEmail(email);
-      return { available: true, uid: user.disabled ? "" : user.uid };
-    } catch (error) {
-      if ((error as { code?: string }).code === "auth/user-not-found") return { available: true, uid: "" };
-      return { available: false, uid: "" };
-    }
-  }
-  const lookup = (await adminFetch("/accounts:lookup", { email: [email] })) as {
-    users?: Array<{ localId?: string; disabled?: boolean }>;
-  } | null;
+  const lookup = await adminFetch<{ users?: IdentityUser[] }>("/accounts:lookup", { email: [email] });
   if (!lookup) return { available: false, uid: "" };
   const user = lookup.users?.[0];
   return { available: true, uid: user && !user.disabled ? (user.localId ?? "") : "" };
 }
 
 export async function listAccountEmails() {
-  const auth = firebaseAdminAuth();
   const found: Array<{ uid: string; email: string; name: string }> = [];
-  if (auth) {
-    let pageToken: string | undefined;
-    do {
-      const page = await auth.listUsers(1000, pageToken);
-      for (const user of page.users) {
-        if (user.email && !user.disabled) found.push({ uid: user.uid, email: user.email, name: user.displayName ?? "" });
-      }
-      pageToken = page.pageToken;
-    } while (pageToken && found.length < 5000);
-    return found;
-  }
-  const token = await cliAccessToken();
+  const token = await accessToken();
   if (!token) return found;
   let next = "";
-  do {
-    const url = new URL(`https://identitytoolkit.googleapis.com/v1/projects/${firebaseConfig.projectId}/accounts:batchGet`);
-    url.searchParams.set("maxResults", "500");
-    if (next) url.searchParams.set("nextPageToken", next);
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-    if (!response.ok) break;
-    const body = (await response.json()) as {
-      users?: Array<{ localId?: string; email?: string; displayName?: string; disabled?: boolean }>;
-      nextPageToken?: string;
-    };
-    for (const user of body.users ?? []) {
-      if (user.localId && user.email && !user.disabled) {
-        found.push({ uid: user.localId, email: user.email, name: user.displayName ?? "" });
+  try {
+    do {
+      const url = new URL(`https://identitytoolkit.googleapis.com/v1/projects/${firebaseConfig.projectId}/accounts:batchGet`);
+      url.searchParams.set("maxResults", "500");
+      if (next) url.searchParams.set("nextPageToken", next);
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok) break;
+      const body = (await response.json()) as { users?: IdentityUser[]; nextPageToken?: string };
+      for (const user of body.users ?? []) {
+        if (user.localId && user.email && !user.disabled) {
+          found.push({ uid: user.localId, email: user.email, name: user.displayName ?? "" });
+        }
       }
-    }
-    next = body.nextPageToken ?? "";
-  } while (next && found.length < 5000);
+      next = body.nextPageToken ?? "";
+    } while (next && found.length < 5000);
+  } catch {
+    // Return whatever was collected; callers also backfill from billing accounts.
+  }
   return found;
 }
 
 export async function setAccountPassword(email: string, password: string) {
-  const auth = firebaseAdminAuth();
-  if (auth) {
-    const user = await auth.getUserByEmail(email);
-    await auth.updateUser(user.uid, { password, emailVerified: true });
-    await auth.revokeRefreshTokens(user.uid);
-    return user.uid;
-  }
   const { uid } = await findAccountUid(email);
   if (!uid) return "";
   const updated = await adminFetch("/accounts:update", {
@@ -163,11 +182,6 @@ export async function setAccountPassword(email: string, password: string) {
 }
 
 export async function markFirebaseEmailVerified(uid: string) {
-  const auth = firebaseAdminAuth();
-  if (auth) {
-    await auth.updateUser(uid, { emailVerified: true });
-    return true;
-  }
   const updated = await adminFetch("/accounts:update", { localId: uid, emailVerified: true });
   return Boolean(updated);
 }

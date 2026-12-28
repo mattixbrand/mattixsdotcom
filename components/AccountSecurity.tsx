@@ -25,7 +25,6 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
   const [state, setState] = useState<SecurityState | null>(null);
   const [secret, setSecret] = useState("");
   const [qr, setQr] = useState("");
-  const [emailCodeSent, setEmailCodeSent] = useState(false);
   const [recovery, setRecovery] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -44,14 +43,14 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
 
   const apply = useCallback(
     (body: SecurityState | null) => {
-      if (!body) return;
+      if (!body) {
+        setError(copy.securityError);
+        return;
+      }
       setState(body);
       setPhone((current) => current || body.phone || "");
-      if (body.emailPending || (!body.emailVerified && sessionStorage.getItem("mattix-verify") === user?.email)) {
-        setEmailCodeSent(true);
-      }
     },
-    [user],
+    [copy.securityError],
   );
 
   async function refresh() {
@@ -59,8 +58,11 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
   }
 
   useEffect(() => {
-    void load().then(apply).catch(() => undefined);
-  }, [load, apply]);
+    if (!user) return;
+    void load()
+      .then(apply)
+      .catch(() => apply(null));
+  }, [user, load, apply]);
 
   async function post<T = Record<string, unknown>>(path: string, body: unknown): Promise<T | null> {
     if (!user) return null;
@@ -74,6 +76,7 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
     if (response.ok) return result;
     if (response.status === 429) setError(copy.tooMany);
     else if (result.error === "unavailable") setError(copy.channelUnavailable);
+    else if (result.error === "code") setError(copy.mfaError);
     else setError(copy.securityError);
     return null;
   }
@@ -113,7 +116,25 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
   }
 
   if (!user) return null;
-  const emailVerified = user.emailVerified || Boolean(state?.emailVerified);
+  if (!state) {
+    return (
+      <section className="account-security" aria-busy={!error}>
+        <h3>{copy.securityTitle}</h3>
+        {error ? (
+          <>
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+            <button className="button ghost-ink" type="button" disabled={busy} onClick={() => void run(refresh)}>
+              {copy.retry}
+            </button>
+          </>
+        ) : (
+          <p>{copy.loadingSecurity}</p>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="account-security" aria-busy={busy}>
@@ -130,52 +151,7 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
         </p>
       ) : null}
 
-      {emailVerified ? (
-        <p>{copy.emailVerified}</p>
-      ) : (
-        <div className="account-actions">
-          <button
-            className="button ghost-ink"
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                if (!(await post("/api/account/auth-mail", { action: "verify-start" }))) return;
-                setEmailCodeSent(true);
-                setNotice(copy.verifySent);
-              })
-            }
-          >
-            {copy.verifyEmail}
-          </button>
-        </div>
-      )}
-      {emailCodeSent && !emailVerified ? (
-        <form
-          className="contact-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const code = formValue(event.currentTarget, "code");
-            void run(async () => {
-              if (!(await post("/api/account/auth-mail", { action: "verify-confirm", code }))) return;
-              sessionStorage.removeItem("mattix-verify");
-              setEmailCodeSent(false);
-              setNotice(copy.emailVerified);
-              await user.reload().catch(() => undefined);
-              await user.getIdToken(true).catch(() => undefined);
-              await refresh();
-            });
-          }}
-        >
-          <label>
-            {copy.emailCode}
-            <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
-          </label>
-          <button className="button" type="submit" disabled={busy}>
-            {copy.confirmEmail}
-          </button>
-        </form>
-      ) : null}
+      {state?.emailVerified || user.emailVerified ? <p>{copy.emailVerified}</p> : null}
 
       <h4>{copy.totp}</h4>
       <p>{state?.totpEnabled ? copy.totpOn : copy.totpOff}</p>
@@ -291,7 +267,7 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
         <button
           className="button ghost-ink"
           type="button"
-          disabled={busy}
+          disabled={busy || !(state?.totpEnabled || state?.passkeys)}
           onClick={() =>
             void run(async () => {
               const body = await post<{ recovery?: string[] }>("/api/account/recovery", {});

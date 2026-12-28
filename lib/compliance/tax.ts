@@ -1,5 +1,5 @@
 import "server-only";
-import { billingDb } from "@/lib/billing/db";
+import { billingDb, migrateOnce } from "@/lib/billing/db";
 import { cacheDel, cacheGetJson, cacheSetJson, redisKeys } from "@/lib/redis";
 
 export type RegistrationStatus = "pending" | "unregistered" | "registered";
@@ -100,8 +100,9 @@ function asJurisdiction(row: JurisdictionRow): TaxJurisdiction {
 }
 
 async function migrateTaxTables() {
-  const db = await billingDb();
-  await db.query(`
+  await billingDb();
+  await migrateOnce("tax", 1, (sql) => {
+  sql(`
     CREATE TABLE IF NOT EXISTS tax_jurisdictions (
       code TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -115,30 +116,23 @@ async function migrateTaxTables() {
       updated_by TEXT NOT NULL DEFAULT ''
     )
   `);
+  const literal = (value: string) => `'${value.replace(/'/g, "''")}'`;
   for (const item of defaultJurisdictions) {
-    await db.query(
+    sql(
       `INSERT INTO tax_jurisdictions
         (code, name, registration_status, tax_name, tax_id, rate_bps, collect_tax, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+       VALUES (${literal(item.code)},${literal(item.name)},${literal(item.registrationStatus)},${literal(item.taxName)},${literal(item.taxId)},${Number(item.rateBps)},${item.collectTax ? "true" : "false"},${literal(item.notes)})
        ON CONFLICT (code) DO NOTHING`,
-      [
-        item.code,
-        item.name,
-        item.registrationStatus,
-        item.taxName,
-        item.taxId,
-        item.rateBps,
-        item.collectTax,
-        item.notes,
-      ],
     );
   }
-  await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS country TEXT`);
-  await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS jurisdiction TEXT`);
-  await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS tax_cents INTEGER NOT NULL DEFAULT 0`);
-  await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS tax_name TEXT`);
-  await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS tax_id TEXT`);
-  await db.query(`ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS subtotal_cents INTEGER`);
+  sql(`ALTER TABLE billing_invoices
+    ADD COLUMN IF NOT EXISTS country TEXT,
+    ADD COLUMN IF NOT EXISTS jurisdiction TEXT,
+    ADD COLUMN IF NOT EXISTS tax_cents INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS tax_name TEXT,
+    ADD COLUMN IF NOT EXISTS tax_id TEXT,
+    ADD COLUMN IF NOT EXISTS subtotal_cents INTEGER`);
+  });
 }
 
 export async function ensureTaxTables() {

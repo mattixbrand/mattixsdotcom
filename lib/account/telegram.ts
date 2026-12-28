@@ -1,6 +1,5 @@
 import "server-only";
-import { Api, TelegramClient, WebSocketTransport, errors } from "teleproto";
-import { StringSession } from "teleproto/sessions";
+import type { TelegramClient } from "teleproto";
 
 function telegramApp() {
   const apiId = Number(process.env.TELEGRAM_API_ID?.trim() || "");
@@ -16,6 +15,10 @@ export function telegramAppConfigured() {
 async function withClient<T>(session: string, run: (client: TelegramClient, app: { apiId: number; apiHash: string }) => Promise<T>) {
   const app = telegramApp();
   if (!app) throw new Error("telegram");
+  const [{ TelegramClient, WebSocketTransport }, { StringSession }] = await Promise.all([
+    import("teleproto"),
+    import("teleproto/sessions"),
+  ]);
   const client = new TelegramClient(new StringSession(session), app.apiId, app.apiHash, {
     connectionRetries: 2,
     transport: new WebSocketTransport(),
@@ -50,6 +53,7 @@ export async function sendTelegramLoginCode(phone: string) {
 }
 
 export async function confirmTelegramLoginCode(input: { phone: string; code: string; phoneCodeHash: string; session: string }) {
+  const { Api, errors } = await import("teleproto");
   return withClient(input.session, async (client) => {
     try {
       const result = await client.invoke(

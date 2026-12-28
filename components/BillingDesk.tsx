@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { TurnstileField } from "@/components/TurnstileField";
-import { paymentUri, type CryptoAssetId } from "@/lib/crypto";
+import { billingPacks } from "@/lib/billing/catalog";
+import { cryptoAssets, paymentUri, type CryptoAssetId } from "@/lib/crypto";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { localePath, type Locale } from "@/lib/i18n/config";
 
@@ -87,8 +88,11 @@ export function BillingDesk({
 }) {
   const { user, ready } = useAuth();
   const [account, setAccount] = useState<Account | null>(null);
-  const [packs, setPacks] = useState<Pack[]>([]);
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const [packs, setPacks] = useState<readonly Pack[]>(billingPacks);
+  const [assets, setAssets] = useState<readonly Asset[]>(cryptoAssets);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const [orders, setOrders] = useState<Invoice[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [packId, setPackId] = useState("topup-5");
@@ -102,36 +106,44 @@ export function BillingDesk({
   const [tax, setTax] = useState<TaxInfo | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
 
-  async function loadBilling(token: string) {
-    const response = await fetch("/api/billing", { headers: { Authorization: `Bearer ${token}` } });
-    const body = await response.json();
+  const loadBilling = useCallback(async (token: string) => {
+    const response = await fetch("/api/billing", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     if (!response.ok) throw new Error("load");
+    const body = await response.json();
     setAccount(body.account);
-    setPacks(body.packs);
-    setAssets(body.assets);
+    if (body.packs?.length) setPacks(body.packs);
+    if (body.assets?.length) setAssets(body.assets);
     setOrders(body.invoices ?? []);
     setIsAdmin(Boolean(body.isAdmin));
     setTax(body.tax ?? null);
+    setLoadFailed(false);
     const open = (body.invoices as Invoice[] | undefined)?.find((item) =>
       ["pending", "verifying", "needs_review"].includes(item.status),
     );
-    if (open) setInvoice(open);
-  }
+    setInvoice(open ?? null);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    void user.getIdToken().then(async (token) => {
-      try {
-        if (!cancelled) await loadBilling(token);
-      } catch {
-        if (!cancelled) setError(copy.errors.load);
-      }
-    });
+    void user
+      .getIdToken()
+      .then((token) => (cancelled ? undefined : loadBilling(token)))
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [user, copy.errors.load]);
+  }, [user, attempt, loadBilling]);
+
+  useEffect(() => {
+    if (error) document.getElementById("billing-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
+
+  function errorText(code: unknown, fallback: string) {
+    return typeof code === "string" && code in copy.errors ? copy.errors[code as keyof typeof copy.errors] : fallback;
+  }
 
   async function startInvoice(event: FormEvent) {
     event.preventDefault();
@@ -146,18 +158,42 @@ export function BillingDesk({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ packId, asset, method, turnstileToken }),
       });
-      const body = await response.json();
-      if (response.status === 409) {
-        setError(copy.errors.open);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(errorText(body.error, copy.errors.invoice));
+        if (body.error === "open") await loadBilling(token).catch(() => undefined);
         return;
       }
-      if (response.status === 403) {
-        setError(copy.errors.captcha);
-        return;
-      }
-      if (!response.ok) throw new Error("invoice");
       setInvoice(body.invoice);
-      await loadBilling(token);
+      setCopied(false);
+      setNotice(copy.invoiceCreated);
+      await loadBilling(token).catch(() => undefined);
+      requestAnimationFrame(() => document.getElementById("billing-invoice")?.scrollIntoView({ behavior: "smooth" }));
+    } catch {
+      setError(copy.errors.invoice);
+    } finally {
+      setTurnstileToken("");
+      setCaptchaKey((value) => value + 1);
+      setBusy(false);
+    }
+  }
+
+  async function cancelOrder() {
+    if (!user || !invoice) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/billing/invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: "cancel", invoiceId: invoice.id }),
+      });
+      if (!response.ok) throw new Error("cancel");
+      setInvoice(null);
+      setNotice(copy.orderCancelled);
+      await loadBilling(token).catch(() => undefined);
     } catch {
       setError(copy.errors.invoice);
     } finally {
@@ -181,21 +217,21 @@ export function BillingDesk({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ invoiceId: invoice.id, txHash, senderAddress }),
       });
-      const body = await response.json();
+      const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const code = typeof body.error === "string" ? body.error : "confirm";
-        setError(copy.errors[code as keyof typeof copy.errors] ?? copy.errors.confirm);
-        await loadBilling(token);
+        setError(errorText(body.error, copy.errors.confirm));
+        await loadBilling(token).catch(() => undefined);
         return;
       }
       setAccount(body.account);
       if (body.review) {
         setNotice(copy.reviewSent);
-        await loadBilling(token);
+        await loadBilling(token).catch(() => undefined);
         return;
       }
       setInvoice(null);
-      await loadBilling(token);
+      setNotice(copy.paid);
+      await loadBilling(token).catch(() => undefined);
     } catch {
       setError(copy.errors.confirm);
     } finally {
@@ -231,7 +267,25 @@ export function BillingDesk({
     <div className="billing-desk">
       <section className="sheet">
         <p className="eyebrow">{copy.balance}</p>
-        <h2>{account ? fill(copy.creditsLeft, { credits: String(account.usableCredits) }) : finance.loading}</h2>
+        {loadFailed && !account ? (
+          <>
+            <p className="form-error" role="alert">
+              {copy.errors.load}
+            </p>
+            <button
+              className="button ghost-ink"
+              type="button"
+              onClick={() => {
+                setLoadFailed(false);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {copy.retry}
+            </button>
+          </>
+        ) : (
+          <h2>{account ? fill(copy.creditsLeft, { credits: String(account.usableCredits) }) : finance.loading}</h2>
+        )}
         {account ? (
           <>
             <p>
@@ -254,6 +308,22 @@ export function BillingDesk({
           </p>
         ) : null}
       </section>
+
+      {notice ? (
+        <p className="sheet form-success" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="sheet form-error" id="billing-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {busy ? (
+        <p className="sheet" role="status">
+          {finance.loading}
+        </p>
+      ) : null}
 
       <section className="sheet">
         <h2>{copy.plans}</h2>
@@ -303,15 +373,16 @@ export function BillingDesk({
             <p>{copy.manualLead}</p>
           )}
           {method === "crypto" && selected ? <p>{fill(copy.companyAddress, { address: selected.address })}</p> : null}
-          <TurnstileField action="billing" onToken={setTurnstileToken} />
-          <button className="button" type="submit" disabled={busy}>
+          <TurnstileField action="billing" onToken={setTurnstileToken} resetKey={captchaKey} />
+          {invoice ? <p>{copy.errors.open}</p> : null}
+          <button className="button" type="submit" disabled={busy || Boolean(invoice)}>
             {copy.createInvoice}
           </button>
         </form>
       </section>
 
       {invoice ? (
-        <section className="sheet billing-invoice">
+        <section className="sheet billing-invoice" id="billing-invoice">
           <h2>{copy.invoiceTitle}</h2>
           <p>{fill(copy.orderId, { id: invoice.publicId })}</p>
           <p>{fill(copy.orderStatus, { status: invoice.status })}</p>
@@ -361,6 +432,11 @@ export function BillingDesk({
           </form>
           <p className="fine-print">{invoice.method === "manual" ? copy.manualHint : copy.confirmHint}</p>
           {invoice.status === "needs_review" ? <p>{copy.reviewSent}</p> : null}
+          {invoice.status === "pending" ? (
+            <button className="text-button" type="button" disabled={busy} onClick={() => void cancelOrder()}>
+              {copy.cancelOrder}
+            </button>
+          ) : null}
         </section>
       ) : null}
 
@@ -382,9 +458,6 @@ export function BillingDesk({
         </section>
       ) : null}
 
-      {notice ? <p className="sheet">{notice}</p> : null}
-      {error ? <p className="sheet form-error">{error}</p> : null}
-      {busy ? <p className="sheet">{finance.loading}</p> : null}
     </div>
   );
 }

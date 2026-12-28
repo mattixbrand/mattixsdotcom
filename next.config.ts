@@ -4,7 +4,7 @@ import path from "path";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["pg", "redis", "nodemailer", "teleproto", "firebase-admin"],
+  serverExternalPackages: ["pg", "redis", "nodemailer", "teleproto"],
   turbopack: {
     root: path.join(__dirname),
     rules: {

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
 } from "firebase/auth";
@@ -37,21 +38,10 @@ export function FinanceAuthForm({
     const auth = getFirebaseAuth();
 
     try {
-      if (mode === "up") {
-        sessionStorage.setItem("mattix-verify", email.toLowerCase());
-        const created = await createUserWithEmailAndPassword(auth, email, password);
-        const token = await created.user.getIdToken();
-        const sent = await fetch("/api/account/auth-mail", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ action: "verify-start" }),
-          keepalive: true,
-        }).catch(() => null);
-        if (!sent?.ok) sessionStorage.removeItem("mattix-verify");
-      } else await signInWithEmailAndPassword(auth, email, password);
+      if (mode === "up") await createUserWithEmailAndPassword(auth, email, password);
+      else await signInWithEmailAndPassword(auth, email, password);
       if (next) window.location.assign(next);
     } catch {
-      if (mode === "up") sessionStorage.removeItem("mattix-verify");
       setError(copy.authError);
     } finally {
       setBusy(false);
@@ -85,8 +75,15 @@ export function FinanceAuthForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reset-start", email }),
       });
-      if (response.status === 503) {
-        setError(copy.resetUnavailable);
+      if (response.status >= 500) {
+        try {
+          await sendPasswordResetEmail(getFirebaseAuth(), email);
+          setResetReady(false);
+          setNotice(copy.resetLinkSent);
+        } catch (failure) {
+          if ((failure as { code?: string }).code === "auth/user-not-found") setNotice(copy.resetLinkSent);
+          else setError(copy.resetUnavailable);
+        }
         return;
       }
       if (!response.ok) throw new Error("reset");
@@ -113,7 +110,7 @@ export function FinanceAuthForm({
         body: JSON.stringify({
           action: "reset-confirm",
           email: resetEmail,
-          code: String(form.get("code") ?? ""),
+          code: String(form.get("code") ?? "").replace(/\s+/g, ""),
           password: String(form.get("password") ?? ""),
         }),
       });

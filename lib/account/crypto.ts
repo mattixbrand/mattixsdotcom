@@ -35,9 +35,13 @@ export function encryptSecret(plain: string) {
 export function decryptSecret(payload: string) {
   const [ivHex, tagHex, dataHex] = payload.split(".");
   if (!ivHex || !tagHex || !dataHex) return "";
-  const decipher = createDecipheriv("aes-256-gcm", keyBytes(), Buffer.from(ivHex, "hex"));
-  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-  return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8");
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", keyBytes(), Buffer.from(ivHex, "hex"));
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8");
+  } catch {
+    return "";
+  }
 }
 
 export function randomCode(length = 6) {
