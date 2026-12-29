@@ -24,6 +24,8 @@ export function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+  if (pathname === "/oauth" || pathname.startsWith("/oauth/")) return NextResponse.next();
+
   const segment = pathname.split("/")[1] ?? "";
 
   if (isLocale(segment)) {

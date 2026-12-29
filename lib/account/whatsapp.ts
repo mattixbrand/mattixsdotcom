@@ -95,7 +95,12 @@ export async function sendWhatsAppCode(phone: string, code: string) {
     signal: AbortSignal.timeout(8000),
   }).catch(() => null);
   if (response?.ok) return true;
-  const body = (await response?.json().catch(() => null)) as { error?: { code?: number } } | null | undefined;
-  console.error(`WhatsApp send failed: ${body?.error?.code ?? response?.status ?? "network"}`);
+  const body = (await response?.json().catch(() => null)) as {
+    error?: { code?: number; error_subcode?: number; message?: string };
+  } | null | undefined;
+  const error = body?.error;
+  console.error(
+    `WhatsApp send failed: ${error?.code ?? response?.status ?? "network"} ${error?.error_subcode ?? ""} ${error?.message ?? ""}`.trim(),
+  );
   return false;
 }

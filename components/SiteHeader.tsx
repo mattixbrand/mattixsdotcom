@@ -14,6 +14,7 @@ type Labels = {
   films: string;
   novel: string;
   finance: string;
+  apps: string;
   services: string;
   contact: string;
   support: string;
@@ -40,6 +41,7 @@ export function SiteHeader({
     { href: "/videos", label: labels.films },
     { href: "/novel", label: labels.novel },
     { href: "/finance", label: labels.finance },
+    { href: "/apps", label: labels.apps },
     { href: "/services", label: labels.services },
     { href: "/contact", label: labels.contact },
     { href: "/donate", label: labels.support },

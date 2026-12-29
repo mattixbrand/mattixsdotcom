@@ -936,6 +936,30 @@ html[lang="zh-Hant"] .wordmark {
   color: var(--ink);
 }
 
+.apps-steps { margin: 1rem 0 1.4rem; padding-left: 1.2rem; display: grid; gap: 0.45rem; }
+.apps-steps li { line-height: 1.5; }
+.billing-desk code { overflow-wrap: anywhere; }
+.finance-list .account-actions .button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 0.7rem 1.15rem;
+  text-align: center;
+}
+
+.apps-setup { display: grid; gap: 0.85rem; }
+.apps-hints { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+.apps-setup pre {
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.apps-setup h3 { margin: 0.4rem 0 0; }
+
 .president .hero-actions { margin-top: 1.1rem; }
 
 .president .button.ghost {
