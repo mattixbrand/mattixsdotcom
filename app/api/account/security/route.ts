@@ -29,6 +29,11 @@ export async function GET(request: Request) {
         totpEnabled: security.totpEnabled,
         passkeys: security.passkeys,
         recoveryLeft: security.recoveryLeft,
+        emailVerified: session.emailVerified,
+        phoneVerified: security.phoneVerified,
+        phone: security.phoneVerified ? security.phone : "",
+        telegramReady: telegramAppConfigured(),
+        whatsappReady: whatsappAppConfigured(),
       });
     }
     const keys = security.passkeys ? await listPasskeys(session.uid) : [];

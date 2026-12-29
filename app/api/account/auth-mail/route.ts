@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { confirmEmailVerification, confirmPasswordReset, emailVerificationPending, securityNotice, startEmailVerification, startPasswordReset } from "@/lib/account/auth-mail";
 import { clientIp, overLimit } from "@/lib/account/challenge";
-import { requireAccountSession } from "@/lib/account/session";
+import { markMfaOk, requireAccountSession } from "@/lib/account/session";
 
 export const maxDuration = 60;
 
@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     if (action === "verify-confirm") {
       const ok = await confirmEmailVerification(auth.session.uid, auth.session.email, code);
       if (!ok) return Response.json({ error: "code" }, { status: 400 });
+      await markMfaOk(auth.session);
       return Response.json({ ok: true });
     }
     return Response.json({ error: "action" }, { status: 400 });

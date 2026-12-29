@@ -41,11 +41,12 @@ export async function readAccountSession(request: Request): Promise<AccountSessi
   if (!session) return null;
   const id = sessionId(session.uid, token);
   const security = await readSecurity(session.uid);
-  const needed = mfaRequired(security);
+  const emailVerified = session.emailVerified || security.emailVerified;
+  const needed = mfaRequired({ ...security, emailVerified });
   const passed = needed ? await getChallenge<{ ok?: boolean }>(mfaKey(session.uid, id)) : { ok: true };
   return {
     ...session,
-    emailVerified: session.emailVerified || security.emailVerified,
+    emailVerified,
     sessionId: id,
     mfaRequired: needed,
     mfaOk: !needed || Boolean(passed?.ok),

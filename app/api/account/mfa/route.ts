@@ -1,5 +1,7 @@
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
+import { confirmMfaEmail, startMfaEmail } from "@/lib/account/auth-mail";
 import { dropChallenge, overLimit, takeChallenge } from "@/lib/account/challenge";
+import { confirmPhoneMfa, startPhoneChallenge } from "@/lib/account/phone";
 import { requireAccountSession, markMfaOk } from "@/lib/account/session";
 import { activeTotpSecret, consumeRecoveryCode, listPasskeys, updatePasskeyCounter } from "@/lib/account/store";
 import { verifyTotp } from "@/lib/account/totp";
@@ -24,6 +26,37 @@ export async function POST(request: Request) {
     await markMfaOk(session);
     await dropChallenge(`limit:mfa:${uid}`);
     return Response.json({ ok: true });
+  }
+
+  const action = typeof payload.action === "string" ? payload.action : "";
+  if (action === "email-start") {
+    if (!session.emailVerified || !session.email) return Response.json({ error: "verify" }, { status: 403 });
+    const started = await startMfaEmail(uid, session.email);
+    if (started === "limit") return Response.json({ error: "limit" }, { status: 429 });
+    if (started !== "ok") return Response.json({ error: "send" }, { status: 502 });
+    return Response.json({ ok: true });
+  }
+  if (action === "email-confirm") {
+    const emailCode = typeof payload.code === "string" ? payload.code : "";
+    if (!(await confirmMfaEmail(uid, session.email, emailCode))) return Response.json({ error: "mfa" }, { status: 403 });
+    return pass();
+  }
+  if (action === "phone-start") {
+    if (!session.security.phoneVerified || !session.security.phone) return Response.json({ error: "phone" }, { status: 403 });
+    const channel = typeof payload.channel === "string" ? payload.channel : "telegram";
+    if (!["telegram", "whatsapp"].includes(channel)) return Response.json({ error: "channel" }, { status: 400 });
+    const started = await startPhoneChallenge(uid, session.security.phone, channel);
+    if (started === "limit") return Response.json({ error: "limit" }, { status: 429 });
+    if (started === "unavailable") return Response.json({ error: "unavailable" }, { status: 503 });
+    if (started !== "ok") return Response.json({ error: "send" }, { status: 502 });
+    return Response.json({ ok: true });
+  }
+  if (action === "phone-confirm") {
+    const phoneCode = typeof payload.code === "string" ? payload.code : "";
+    if (!session.security.phoneVerified || !(await confirmPhoneMfa(uid, session.security.phone, phoneCode))) {
+      return Response.json({ error: "mfa" }, { status: 403 });
+    }
+    return pass();
   }
 
   const code = typeof payload.code === "string" ? payload.code : "";

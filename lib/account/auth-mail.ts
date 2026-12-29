@@ -65,6 +65,28 @@ export async function startEmailVerification(uid: string, email: string) {
   return "ok" as const;
 }
 
+export async function startMfaEmail(uid: string, email: string) {
+  if (!email) return "send" as const;
+  if (await overLimit(`mfa-mail-send:${uid}`, 5, WINDOW)) return "limit" as const;
+  const code = randomCode(6);
+  await putChallenge(`mail-mfa:${uid}`, { hash: hashCode(code), email } satisfies MailChallenge, CODE_TTL);
+  const sent = await sendMail({
+    to: email,
+    subject: "Your Mattix Account sign-in code",
+    text: `Your Mattix Account sign-in code is ${code}. It expires in 10 minutes.\n\nIf you did not try to sign in, reset your password and review your account security.`,
+  });
+  if (!sent.ok) {
+    await dropChallenge(`mail-mfa:${uid}`);
+    return "send" as const;
+  }
+  return "ok" as const;
+}
+
+export async function confirmMfaEmail(uid: string, email: string, code: string) {
+  const challenge = await checkCode(`mail-mfa:${uid}`, `mfa-mail-try:${uid}`, code);
+  return Boolean(challenge && challenge.email.toLowerCase() === email.toLowerCase());
+}
+
 export async function confirmEmailVerification(uid: string, email: string, code: string) {
   const challenge = await checkCode(verifyKey(uid), `verify-try:${uid}`, code);
   if (!challenge || challenge.email.toLowerCase() !== email.toLowerCase()) return false;

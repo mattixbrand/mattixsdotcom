@@ -59,3 +59,8 @@ export async function confirmPhoneChallenge(uid: string, code: string) {
   }
   return challenge.phone;
 }
+
+export async function confirmPhoneMfa(uid: string, phone: string, code: string) {
+  const verified = await confirmPhoneChallenge(uid, code);
+  return Boolean(verified && verified === phone);
+}

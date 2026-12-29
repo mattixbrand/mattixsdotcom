@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       attestationType: "none",
       excludeCredentials: credentials,
       authenticatorSelection: {
-        residentKey: securityKey ? "discouraged" : "preferred",
+        residentKey: "preferred",
         userVerification: "preferred",
       },
       preferredAuthenticatorType: securityKey ? "securityKey" : undefined,

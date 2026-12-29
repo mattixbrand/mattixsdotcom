@@ -169,6 +169,27 @@ export async function listAccountEmails() {
   return found;
 }
 
+export async function createAccountCustomToken(uid: string) {
+  const account = await serviceAccount();
+  if (!uid || !account?.client_email || !account.private_key) return "";
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = base64url(
+    JSON.stringify({
+      iss: account.client_email,
+      sub: account.client_email,
+      aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+      iat: now,
+      exp: now + 3600,
+      uid,
+    }),
+  );
+  const signer = createSign("RSA-SHA256");
+  signer.update(`${header}.${claims}`);
+  const signature = signer.sign(account.private_key.replace(/\\n/g, "\n")).toString("base64url");
+  return `${header}.${claims}.${signature}`;
+}
+
 export async function passwordAdminReady() {
   return Boolean(await accessToken());
 }

@@ -15,6 +15,11 @@ type Gate = {
   totp: boolean;
   passkeys: number;
   recovery: number;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  phone: string;
+  telegramReady: boolean;
+  whatsappReady: boolean;
 };
 
 type SendResult = "sent" | "verified" | "link" | "limit" | "error";
@@ -62,7 +67,20 @@ function autoSend(user: User) {
 }
 
 async function loadGate(user: User): Promise<Gate> {
-  const base = { uid: user.uid, failed: false, needed: false, verified: false, totp: false, passkeys: 0, recovery: 0 };
+  const base = {
+    uid: user.uid,
+    failed: false,
+    needed: false,
+    verified: false,
+    totp: false,
+    passkeys: 0,
+    recovery: 0,
+    emailVerified: false,
+    phoneVerified: false,
+    phone: "",
+    telegramReady: false,
+    whatsappReady: false,
+  };
   try {
     const token = await user.getIdToken();
     const locale = window.location.pathname.split("/")[1] ?? "";
@@ -78,6 +96,10 @@ async function loadGate(user: User): Promise<Gate> {
       totpEnabled?: boolean;
       passkeys?: number;
       recoveryLeft?: number;
+      phoneVerified?: boolean;
+      phone?: string;
+      telegramReady?: boolean;
+      whatsappReady?: boolean;
     };
     return {
       ...base,
@@ -86,6 +108,11 @@ async function loadGate(user: User): Promise<Gate> {
       totp: Boolean(body.totpEnabled),
       passkeys: body.passkeys ?? 0,
       recovery: body.recoveryLeft ?? 0,
+      emailVerified: Boolean(body.emailVerified),
+      phoneVerified: Boolean(body.phoneVerified),
+      phone: body.phone ?? "",
+      telegramReady: Boolean(body.telegramReady),
+      whatsappReady: Boolean(body.whatsappReady),
     };
   } catch {
     return { ...base, failed: true };
@@ -100,6 +127,8 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
   const [notice, setNotice] = useState("");
   const [linkSent, setLinkSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [phoneSent, setPhoneSent] = useState(false);
 
   useEffect(() => {
     if (!ready || !user) return;
@@ -285,6 +314,96 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
             <button className="button ghost-ink" type="button" onClick={() => void passkey()} disabled={busy}>
               {copy.usePasskey}
             </button>
+          ) : null}
+          {gate.emailVerified ? (
+            <>
+              {emailSent ? (
+                <label>
+                  {copy.emailSignInCode}
+                  <input name="emailCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
+                </label>
+              ) : null}
+              <button
+                className="button ghost-ink"
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void (async () => {
+                    if (!user) return;
+                    setBusy(true);
+                    setError("");
+                    try {
+                      if (!emailSent) {
+                        const started = await postAs(user, "/api/account/mfa", { action: "email-start" });
+                        if (!started.ok) {
+                          setError(started.status === 429 ? copy.tooMany : copy.securityError);
+                          return;
+                        }
+                        setEmailSent(true);
+                        setNotice(copy.emailSignInSent);
+                        return;
+                      }
+                      const code = (document.querySelector('input[name="emailCode"]') as HTMLInputElement | null)?.value ?? "";
+                      finish(await postAs(user, "/api/account/mfa", { action: "email-confirm", code }));
+                    } catch {
+                      setError(copy.mfaError);
+                    } finally {
+                      setBusy(false);
+                    }
+                  })()
+                }
+              >
+                {emailSent ? copy.confirmEmailSignIn : copy.sendEmailSignIn}
+              </button>
+            </>
+          ) : null}
+          {gate.phoneVerified ? (
+            <>
+              {phoneSent ? (
+                <label>
+                  {copy.phoneSignInCode}
+                  <input name="phoneCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
+                </label>
+              ) : null}
+              <button
+                className="button ghost-ink"
+                type="button"
+                disabled={busy || !(gate.telegramReady || gate.whatsappReady)}
+                onClick={() =>
+                  void (async () => {
+                    if (!user) return;
+                    setBusy(true);
+                    setError("");
+                    try {
+                      if (!phoneSent) {
+                        const channel = gate.telegramReady ? "telegram" : "whatsapp";
+                        const started = await postAs(user, "/api/account/mfa", { action: "phone-start", channel });
+                        if (!started.ok) {
+                          setError(started.status === 429 ? copy.tooMany : copy.securityError);
+                          return;
+                        }
+                        setPhoneSent(true);
+                        setNotice(copy.phoneSignInSent.replace("{phone}", gate.phone.slice(-2)));
+                        return;
+                      }
+                      const code = (document.querySelector('input[name="phoneCode"]') as HTMLInputElement | null)?.value ?? "";
+                      finish(await postAs(user, "/api/account/mfa", { action: "phone-confirm", code }));
+                    } catch {
+                      setError(copy.mfaError);
+                    } finally {
+                      setBusy(false);
+                    }
+                  })()
+                }
+              >
+                {phoneSent ? copy.confirmPhoneSignIn : copy.sendPhoneSignIn}
+              </button>
+            </>
+          ) : null}
+          {notice ? (
+            <p className="form-success" role="status">
+              {notice}
+            </p>
           ) : null}
           {signOutButton}
         </form>

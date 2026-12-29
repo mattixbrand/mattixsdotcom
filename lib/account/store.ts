@@ -113,7 +113,7 @@ export async function readSecurity(uid: string): Promise<AccountSecurity> {
 }
 
 export function mfaRequired(security: AccountSecurity) {
-  return security.totpEnabled || security.passkeys > 0;
+  return security.totpEnabled || security.passkeys > 0 || security.phoneVerified || security.emailVerified;
 }
 
 export async function startTotp(uid: string, secret: string) {
@@ -201,6 +201,15 @@ export async function savePhone(uid: string, phone: string, verified: boolean) {
     `UPDATE account_security SET phone = $2, phone_verified = $3, updated_at = now() WHERE uid = $1`,
     [uid, phone, verified],
   );
+}
+
+export async function findPasskey(credentialId: string) {
+  const db = await securityDb();
+  const rows = await db.query<PasskeyRow & { uid: string }>(
+    `SELECT credential_id, uid, public_key, counter, transports, kind, created_at FROM account_passkeys WHERE credential_id = $1`,
+    [credentialId],
+  );
+  return rows.rows[0] ?? null;
 }
 
 export async function listPasskeys(uid: string) {

@@ -1,6 +1,6 @@
 import { securityNotice } from "@/lib/account/auth-mail";
 import { confirmPhoneChallenge, normalizePhone, startPhoneChallenge } from "@/lib/account/phone";
-import { requireAccountSession } from "@/lib/account/session";
+import { markMfaOk, requireAccountSession } from "@/lib/account/session";
 import { savePhone } from "@/lib/account/store";
 
 export const maxDuration = 60;
@@ -33,6 +33,7 @@ export async function POST(request: Request) {
   const phone = await confirmPhoneChallenge(auth.session.uid, code);
   if (!phone) return Response.json({ error: "code" }, { status: 400 });
   await savePhone(auth.session.uid, phone, true);
+  await markMfaOk(auth.session);
   securityNotice(auth.session.email, `The phone number ending in ${phone.slice(-3)} was verified on your Mattix Account.`);
   return Response.json({ ok: true, phone });
 }

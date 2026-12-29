@@ -5,9 +5,11 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   sendPasswordResetEmail,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
 } from "firebase/auth";
+import { startAuthentication } from "@simplewebauthn/browser";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -43,6 +45,49 @@ export function FinanceAuthForm({
       if (next) window.location.assign(next);
     } catch {
       setError(copy.authError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function passkey(email: string) {
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const optionsResponse = await fetch("/api/account/passkey-signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "options", email }),
+      });
+      if (optionsResponse.status === 429) {
+        setError(copy.passkeyBusy);
+        return;
+      }
+      if (!optionsResponse.ok) throw new Error("passkey");
+      const started = (await optionsResponse.json()) as { loginId?: string; options?: Parameters<typeof startAuthentication>[0]["optionsJSON"] };
+      if (!started.loginId || !started.options) throw new Error("passkey");
+      const assertion = await startAuthentication({ optionsJSON: started.options });
+      const verified = await fetch("/api/account/passkey-signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", loginId: started.loginId, passkey: assertion }),
+      });
+      const body = (await verified.json().catch(() => ({}))) as { customToken?: string };
+      if (!verified.ok || !body.customToken) {
+        setError(verified.status === 503 ? copy.passkeyUnavailable : copy.passkeyFailed);
+        return;
+      }
+      const credential = await signInWithCustomToken(getFirebaseAuth(), body.customToken);
+      const token = await credential.user.getIdToken();
+      await fetch("/api/account/passkey-signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: "complete" }),
+      });
+      if (next) window.location.assign(next);
+    } catch {
+      setError(copy.passkeyFailed);
     } finally {
       setBusy(false);
     }
@@ -161,6 +206,19 @@ export function FinanceAuthForm({
       <button className="button ghost-ink" type="button" onClick={google} disabled={busy}>
         {copy.google}
       </button>
+      {mode === "in" ? (
+        <button
+          className="button ghost-ink"
+          type="button"
+          disabled={busy}
+          onClick={(event) => {
+            const email = (event.currentTarget.form?.elements.namedItem("email") as HTMLInputElement | null)?.value ?? "";
+            void passkey(email.trim());
+          }}
+        >
+          {copy.passkeySignIn}
+        </button>
+      ) : null}
       <button
         className="text-button"
         type="button"
