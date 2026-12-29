@@ -1,7 +1,9 @@
 import { generateAuthenticationOptions, verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
+import { securityNotice } from "@/lib/account/auth-mail";
 import { clientIp, overLimit, putChallenge, takeChallenge } from "@/lib/account/challenge";
+import { assessSignInRisk, ensureDeviceCookie } from "@/lib/account/devices";
 import { markMfaOk, requireAccountSession } from "@/lib/account/session";
 import { findPasskey, listPasskeys, updatePasskeyCounter } from "@/lib/account/store";
 import { relyingParty } from "@/lib/account/webauthn";
@@ -23,16 +25,26 @@ export async function POST(request: Request) {
     if (action === "complete") {
       const auth = await requireAccountSession(request, { allowPendingMfa: true, allowUnverified: true });
       if (!auth.ok) return auth.response;
+      const deviceId = await ensureDeviceCookie(request);
       const pending = await takeChallenge<{ ok?: boolean }>(`passkey-ok:${auth.session.uid}`);
       if (!pending?.ok) return Response.json({ error: "passkey" }, { status: 403 });
-      await markMfaOk(auth.session);
-      return Response.json({ ok: true });
+      const risk = await assessSignInRisk(request, auth.session.uid, deviceId);
+      if (risk.familiar) {
+        await markMfaOk(auth.session, request);
+        return Response.json({ ok: true, trusted: true });
+      }
+      securityNotice(
+        auth.session.email,
+        "A passkey or security key signed in to your Mattix Account from a new device or network. Extra verification is required.",
+      );
+      return Response.json({ ok: true, trusted: false, stepUp: true });
     }
 
     if (await overLimit(`passkey-signin:${clientIp(request)}`, 20, 15 * 60)) {
       return Response.json({ error: "limit" }, { status: 429 });
     }
 
+    await ensureDeviceCookie(request);
     const { rpID, origin } = relyingParty(request);
     if (action === "options") {
       const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";

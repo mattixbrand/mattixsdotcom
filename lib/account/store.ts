@@ -37,7 +37,7 @@ const globalForSecurity = globalThis as { mattixSecuritySchemaV2?: Promise<void>
 
 async function migrateSecurity() {
   await billingDb();
-  await migrateOnce("security", 1, (sql) => {
+  await migrateOnce("security", 2, (sql) => {
     sql(`
       CREATE TABLE IF NOT EXISTS account_security (
         uid TEXT PRIMARY KEY,
@@ -72,6 +72,40 @@ async function migrateSecurity() {
       )
     `);
     sql(`CREATE INDEX IF NOT EXISTS account_challenges_expires_idx ON account_challenges (expires_at)`);
+    sql(`
+      CREATE TABLE IF NOT EXISTS account_devices (
+        uid TEXT NOT NULL,
+        device_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        last_ip_hash TEXT,
+        trusted_at TIMESTAMPTZ,
+        last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (uid, device_id)
+      )
+    `);
+    sql(`
+      CREATE TABLE IF NOT EXISTS account_networks (
+        uid TEXT NOT NULL,
+        ip_hash TEXT NOT NULL,
+        last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (uid, ip_hash)
+      )
+    `);
+    sql(`
+      CREATE TABLE IF NOT EXISTS account_sessions (
+        uid TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        device_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        ip_hint TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+        revoked_at TIMESTAMPTZ,
+        PRIMARY KEY (uid, session_id)
+      )
+    `);
+    sql(`CREATE INDEX IF NOT EXISTS account_sessions_uid_idx ON account_sessions (uid, last_seen DESC)`);
   });
 }
 

@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const secret = await pendingTotpSecret(uid);
     if (!secret || !verifyTotp(secret, code)) return Response.json({ error: "code" }, { status: 400 });
     const recovery = await confirmTotp(uid);
-    await markMfaOk(auth.session);
+    await markMfaOk(auth.session, request);
     securityNotice(email, "Two-step verification with an authenticator app was turned on for your Mattix Account.");
     return Response.json({ ok: true, recovery });
   }

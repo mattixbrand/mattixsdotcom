@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       cached.kind,
     );
     if (!saved) return Response.json({ error: "passkey" }, { status: 409 });
-    await markMfaOk(auth.session);
+    await markMfaOk(auth.session, request);
     const recovery = await ensureRecoveryCodes(uid);
     securityNotice(email, `A new ${cached.kind === "security-key" ? "security key" : "passkey"} was added to your Mattix Account.`);
     return Response.json({ ok: true, recovery });

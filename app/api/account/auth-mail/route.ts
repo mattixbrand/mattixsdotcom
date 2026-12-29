@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     if (action === "verify-confirm") {
       const ok = await confirmEmailVerification(auth.session.uid, auth.session.email, code);
       if (!ok) return Response.json({ error: "code" }, { status: 400 });
-      await markMfaOk(auth.session);
+      await markMfaOk(auth.session, request);
       return Response.json({ ok: true });
     }
     return Response.json({ error: "action" }, { status: 400 });

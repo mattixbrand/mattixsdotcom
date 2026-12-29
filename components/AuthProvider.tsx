@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 
 type AuthState = {
@@ -25,11 +25,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const locale = window.location.pathname.split("/")[1] ?? "";
       void next
         .getIdToken()
-        .then((token) =>
-          fetch(`/api/account/security?locale=${encodeURIComponent(locale)}`, {
+        .then(async (token) => {
+          const response = await fetch(`/api/account/security?locale=${encodeURIComponent(locale)}`, {
             headers: { Authorization: `Bearer ${token}` },
-          }),
-        )
+          });
+          if (response.status === 401) await signOut(auth);
+        })
         .catch(() => sessionStorage.removeItem("mattix-subscribed"));
     });
   }, []);

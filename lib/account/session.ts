@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { getChallenge, putChallenge } from "@/lib/account/challenge";
+import { rememberTrust, touchAccountSession } from "@/lib/account/devices";
 import { mfaRequired, readSecurity, type AccountSecurity } from "@/lib/account/store";
 import { isBillingAdmin } from "@/lib/env";
 import { bearerToken, verifySession, type FirebaseSession } from "@/lib/firebase/verify";
@@ -30,8 +31,9 @@ function mfaKey(uid: string, id: string) {
   return `mfa:${uid}:${id}`;
 }
 
-export async function markMfaOk(session: AccountSession) {
+export async function markMfaOk(session: AccountSession, request?: Request) {
   await putChallenge(mfaKey(session.uid, session.sessionId), { ok: true }, 7 * 24 * 60 * 60);
+  if (request) await rememberTrust(request, session.uid).catch(() => undefined);
 }
 
 export async function readAccountSession(request: Request): Promise<AccountSession | null> {
@@ -44,6 +46,8 @@ export async function readAccountSession(request: Request): Promise<AccountSessi
   const emailVerified = session.emailVerified || security.emailVerified;
   const needed = mfaRequired({ ...security, emailVerified });
   const passed = needed ? await getChallenge<{ ok?: boolean }>(mfaKey(session.uid, id)) : { ok: true };
+  const active = await touchAccountSession(request, session.uid, id);
+  if (!active) return null;
   return {
     ...session,
     emailVerified,

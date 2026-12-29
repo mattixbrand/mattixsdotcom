@@ -80,11 +80,15 @@ export function FinanceAuthForm({
       }
       const credential = await signInWithCustomToken(getFirebaseAuth(), body.customToken);
       const token = await credential.user.getIdToken();
-      await fetch("/api/account/passkey-signin", {
+      const completed = await fetch("/api/account/passkey-signin", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ action: "complete" }),
       });
+      if (!completed.ok) {
+        setError(copy.passkeyFailed);
+        return;
+      }
       if (next) window.location.assign(next);
     } catch {
       setError(copy.passkeyFailed);

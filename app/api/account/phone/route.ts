@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const phone = await confirmPhoneChallenge(auth.session.uid, code);
   if (!phone) return Response.json({ error: "code" }, { status: 400 });
   await savePhone(auth.session.uid, phone, true);
-  await markMfaOk(auth.session);
+  await markMfaOk(auth.session, request);
   securityNotice(auth.session.email, `The phone number ending in ${phone.slice(-3)} was verified on your Mattix Account.`);
   return Response.json({ ok: true, phone });
 }

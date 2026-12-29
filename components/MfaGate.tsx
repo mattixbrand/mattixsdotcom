@@ -20,6 +20,7 @@ type Gate = {
   phone: string;
   telegramReady: boolean;
   whatsappReady: boolean;
+  stepUp: string;
 };
 
 type SendResult = "sent" | "verified" | "link" | "limit" | "error";
@@ -80,6 +81,7 @@ async function loadGate(user: User): Promise<Gate> {
     phone: "",
     telegramReady: false,
     whatsappReady: false,
+    stepUp: "",
   };
   try {
     const token = await user.getIdToken();
@@ -100,6 +102,7 @@ async function loadGate(user: User): Promise<Gate> {
       phone?: string;
       telegramReady?: boolean;
       whatsappReady?: boolean;
+      stepUp?: string;
     };
     return {
       ...base,
@@ -113,6 +116,7 @@ async function loadGate(user: User): Promise<Gate> {
       phone: body.phone ?? "",
       telegramReady: Boolean(body.telegramReady),
       whatsappReady: Boolean(body.whatsappReady),
+      stepUp: body.stepUp ?? "",
     };
   } catch {
     return { ...base, failed: true };
@@ -286,7 +290,7 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
     return (
       <section className="sheet account-desk">
         <h2>{copy.mfaTitle}</h2>
-        <p>{copy.mfaLead}</p>
+        <p>{gate.stepUp === "new-device" ? copy.mfaLeadNewDevice : copy.mfaLead}</p>
         <form className="contact-form" onSubmit={submit}>
           {gate.totp ? (
             <label>
@@ -336,7 +340,7 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
                       if (!emailSent) {
                         const started = await postAs(user, "/api/account/mfa", { action: "email-start" });
                         if (!started.ok) {
-                          setError(started.status === 429 ? copy.tooMany : copy.securityError);
+                          setError(started.status === 429 ? copy.tooMany : started.status === 502 ? copy.signInCodeFailed : copy.securityError);
                           return;
                         }
                         setEmailSent(true);

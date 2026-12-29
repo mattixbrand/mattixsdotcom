@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
-import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword } from "firebase/auth";
+import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, signOut, updatePassword } from "firebase/auth";
 import { useAuth } from "@/components/AuthProvider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
@@ -20,6 +20,7 @@ type SecurityState = {
   mailReady: boolean;
   telegramReady: boolean;
   whatsappReady: boolean;
+  sessions: Array<{ id: string; label: string; network: string; current: boolean; lastSeen: string; createdAt: string }>;
 };
 
 export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"]; locale: string }) {
@@ -439,6 +440,60 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
           </button>
         </form>
       ) : null}
+
+      <h4>{copy.devicesTitle}</h4>
+      <p>{copy.devicesLead}</p>
+      {state.sessions?.length ? (
+        <ul>
+          {state.sessions.map((session) => (
+            <li key={session.id}>
+              {session.label} · {session.network} · {copy.deviceLastActive}{" "}
+              {new Date(session.lastSeen).toLocaleString(locale)}
+              {session.current ? ` · ${copy.thisDevice}` : ""}{" "}
+              <button
+                className="text-button"
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const body = await post<{ current?: boolean }>("/api/account/sessions", {
+                      action: "revoke",
+                      id: session.id,
+                    });
+                    if (!body) return;
+                    if (body.current) {
+                      await signOut(getFirebaseAuth());
+                      return;
+                    }
+                    setNotice(copy.deviceSignedOut);
+                    await refresh();
+                  })
+                }
+              >
+                {copy.signOutDevice}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{copy.devicesEmpty}</p>
+      )}
+      <div className="account-actions">
+        <button
+          className="button ghost-ink"
+          type="button"
+          disabled={busy || (state.sessions?.filter((session) => !session.current).length ?? 0) === 0}
+          onClick={() =>
+            void run(async () => {
+              if (!(await post("/api/account/sessions", { action: "revoke-others" }))) return;
+              setNotice(copy.signedOutOthers);
+              await refresh();
+            })
+          }
+        >
+          {copy.signOutOthers}
+        </button>
+      </div>
 
       {state ? (
         <>

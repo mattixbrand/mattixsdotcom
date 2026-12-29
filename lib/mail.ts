@@ -132,8 +132,13 @@ async function sendGmail(message: MailMessage) {
   } catch {
     globalForMail.mattixGmail.close();
     globalForMail.mattixGmail = gmailTransport(pass);
-    const info = await globalForMail.mattixGmail.sendMail(mail);
-    return (info.accepted?.length ?? 1) > 0;
+    try {
+      const info = await globalForMail.mattixGmail.sendMail(mail);
+      return (info.accepted?.length ?? 1) > 0;
+    } catch {
+      console.error("Gmail mail failed");
+      return false;
+    }
   }
 }
 
@@ -169,8 +174,9 @@ export async function sendMail(input: MailMessage) {
   if (external.length) {
     const cloudflare = await sendCloudflare({ ...message, to: external }).catch(() => false);
     const resent = cloudflare ? false : await sendResend({ ...message, to: external }).catch(() => false);
-    if (!cloudflare && !resent) return { ok: false as const, via: "none" as const };
-    via = cloudflare ? "cloudflare" : "resend";
+    const gmail = cloudflare || resent ? false : await sendGmail({ ...message, to: external }).catch(() => false);
+    if (!cloudflare && !resent && !gmail) return { ok: false as const, via: "none" as const };
+    via = cloudflare ? "cloudflare" : resent ? "resend" : "gmail";
   }
   if (internal.length) {
     const gmail = await sendGmail({ ...message, to: internal }).catch(() => false);

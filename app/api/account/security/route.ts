@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { emailVerificationPending } from "@/lib/account/auth-mail";
+import { assessSignInRisk, ensureDeviceCookie, listAccountSessions } from "@/lib/account/devices";
 import { requireAccountSession } from "@/lib/account/session";
 import { listPasskeys } from "@/lib/account/store";
 import { telegramAppConfigured } from "@/lib/account/telegram";
@@ -16,8 +17,10 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
   const { session } = auth;
   try {
+    const deviceId = await ensureDeviceCookie(request);
     const security = session.security;
     const locale = new URL(request.url).searchParams.get("locale") ?? "";
+    const risk = await assessSignInRisk(request, session.uid, deviceId);
     const subscription =
       session.email && session.emailVerified && session.mfaOk
         ? await registerAccountSubscriber({ uid: session.uid, email: session.email, locale }).catch(() => null)
@@ -34,6 +37,7 @@ export async function GET(request: Request) {
         phone: security.phoneVerified ? security.phone : "",
         telegramReady: telegramAppConfigured(),
         whatsappReady: whatsappAppConfigured(),
+        stepUp: risk.familiar ? "" : "new-device",
       });
     }
     const keys = security.passkeys ? await listPasskeys(session.uid) : [];
@@ -54,6 +58,7 @@ export async function GET(request: Request) {
       mailReady: mailConfigured(),
       telegramReady: telegramAppConfigured(),
       whatsappReady: whatsappAppConfigured(),
+      sessions: await listAccountSessions(session.uid, session.sessionId),
     });
   } catch (error) {
     unstable_rethrow(error);

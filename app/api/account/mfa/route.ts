@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (await overLimit(`mfa:${uid}`, 10, 15 * 60)) return Response.json({ error: "limit" }, { status: 429 });
 
   async function pass() {
-    await markMfaOk(session);
+    await markMfaOk(session, request);
     await dropChallenge(`limit:mfa:${uid}`);
     return Response.json({ ok: true });
   }
