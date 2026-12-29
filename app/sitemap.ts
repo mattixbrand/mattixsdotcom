@@ -45,21 +45,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     novelClips = [];
   }
 
-  return pages.flatMap((page) =>
-    locales.map((locale) => {
-      const languages: Record<string, string> = {};
-      for (const alternate of locales) {
-        languages[localeTags[alternate]] = pageUrl(alternate, page.path);
-      }
-      languages["x-default"] = pageUrl("en", page.path);
-      return {
-        url: pageUrl(locale, page.path),
-        changeFrequency: page.changeFrequency,
-        priority: page.priority,
-        alternates: { languages },
-        ...(page.path === "/videos" && clips.length > 0 ? { videos: clips } : {}),
-        ...(page.path === "/novel" && novelClips.length > 0 ? { videos: novelClips } : {}),
-      };
-    }),
-  );
+  return [
+    ...pages.flatMap((page) =>
+      locales.map((locale) => {
+        const languages: Record<string, string> = {};
+        for (const alternate of locales) {
+          languages[localeTags[alternate]] = pageUrl(alternate, page.path);
+        }
+        languages["x-default"] = pageUrl("en", page.path);
+        return {
+          url: pageUrl(locale, page.path),
+          changeFrequency: page.changeFrequency,
+          priority: page.priority,
+          alternates: { languages },
+          ...(page.path === "/videos" && clips.length > 0 ? { videos: clips } : {}),
+          ...(page.path === "/novel" && novelClips.length > 0 ? { videos: novelClips } : {}),
+        };
+      }),
+    ),
+    {
+      url: new URL("/social", site.url).toString(),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    },
+    {
+      url: new URL("/shenzesun", site.url).toString(),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    },
+  ];
 }

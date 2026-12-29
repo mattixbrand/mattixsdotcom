@@ -136,6 +136,15 @@ const fr: Dictionary = {
     serviceTerms: "Conditions de service",
     legal: "Mentions",
   },
+  notFound: {
+    code: "404",
+    title: "Cette page n'est pas sur Mattix",
+    lead: "L'adresse est peut-être mal saisie, ou la page a été déplacée. Continuez depuis l'accueil Mattix ou l'un des liens ci-dessous.",
+    home: "Retour à Mattix",
+    contact: "Contact",
+    continue: "Continuer sur Mattix",
+    social: "Réseaux Mattix",
+  },
   cookie: {
     title: "Cookies sur ce site",
     body: "Ce site enregistre votre choix de cookie dans ce navigateur. Si vous connectez MetaMask ou Trust Wallet, il enregistre aussi cette adresse et tout rappel de paiement mensuel sur cet appareil. Google AdSense peut déposer des cookies publicitaires pour afficher des annonces. Il ne reçoit pas votre phrase secrète et ne vend pas de profil.",
@@ -167,6 +176,7 @@ const fr: Dictionary = {
     presidentBody:
       "Shenze Sun est la personne responsable de Mattix. La chaîne personnelle est distincte des films de la marque.",
     presidentCta: "Shenze Sun sur YouTube",
+    presidentProfile: "Profil de Shenze Sun",
     presidentEmpty: "Les nouveaux films de Shenze Sun apparaîtront ici.",
     officesTitle: "Bureaux",
     officesLead: "Deux bureaux. Appelez le numéro de la ville depuis laquelle vous écrivez.",

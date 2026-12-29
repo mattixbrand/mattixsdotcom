@@ -129,6 +129,15 @@ const en = {
     signedOutOthers: "Other devices were signed out.",
   },
   footer: { terms: "Terms of use", privacy: "Privacy", serviceTerms: "Service terms", legal: "Legal" },
+  notFound: {
+    code: "404",
+    title: "This page is not on Mattix",
+    lead: "The address may be mistyped, or the page may have moved. Continue from the Mattix home page or one of the links below.",
+    home: "Back to Mattix",
+    contact: "Contact",
+    continue: "Continue on Mattix",
+    social: "Mattix social media",
+  },
   cookie: {
     title: "Cookies on this site",
     body: "This site stores your cookie choice in this browser. If you connect MetaMask or Trust Wallet, it also stores that wallet address and any monthly payment reminder on this device. Google AdSense may set advertising cookies to show ads. The site does not receive your seed phrase and does not sell a profile of you.",
@@ -160,6 +169,7 @@ const en = {
     presidentBody:
       "Shenze Sun is the person responsible for Mattix. The personal channel is separate from the brand films.",
     presidentCta: "Shenze Sun on YouTube",
+    presidentProfile: "Shenze Sun profile",
     presidentEmpty: "New films from Shenze Sun will appear here.",
     officesTitle: "Offices",
     officesLead: "Two offices. Call the number for the city you are writing from.",

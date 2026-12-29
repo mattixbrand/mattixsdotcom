@@ -86,6 +86,13 @@ export const site = {
     role: "Brand president",
     youtube: "https://www.youtube.com/@shenzesun",
     channelId: "UCI7BrGVcfC848Q51SrhMseA",
+    profile: "/shenzesun",
+    summary: "Shenze Sun is the brand president of Mattix and the person responsible for the company.",
+    about: [
+      "Shenze Sun is a vlogger and software engineer based in Cambodia.",
+      "At Mattix, Shenze Sun leads the brand, publishes films, oversees the novel videos, and takes consulting and programming work.",
+      "The personal channel is separate from the Mattix brand films.",
+    ],
   },
   offices: [
     {
@@ -123,6 +130,7 @@ export const site = {
     { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@mattix_brand", handle: "@mattix_brand" },
     { id: "telegram", label: "Telegram", href: "https://t.me/MattixBrand", handle: "@MattixBrand" },
     { id: "telegram-group", label: "Telegram group", href: "https://t.me/MattixGroup", handle: "MattixGroup" },
+    { id: "discord", label: "Discord", href: "https://discord.gg/PR8xMTdr3", handle: "Mattix Server" },
   ] satisfies SocialLink[],
   personalSocial: [
     { id: "youtube", label: "YouTube", href: "https://www.youtube.com/@shenzesun", handle: "@shenzesun" },

@@ -136,6 +136,15 @@ const km: Dictionary = {
     serviceTerms: "លក្ខខណ្ឌសេវា",
     legal: "ផ្នែកច្បាប់",
   },
+  notFound: {
+    code: "404",
+    title: "ទំព័រនេះមិនមាននៅលើ Mattix",
+    lead: "អាសយដ្ឋានអាចវាយខុស ឬទំព័រត្រូវបានផ្លាស់ទី។ សូមបន្តពីទំព័រដើម Mattix ឬតំណខាងក្រោម។",
+    home: "ត្រឡប់ទៅ Mattix",
+    contact: "ទំនាក់ទំនង",
+    continue: "បន្តនៅលើ Mattix",
+    social: "បណ្តាញសង្គម Mattix",
+  },
   cookie: {
     title: "ខូគីនៅលើគេហទំព័រនេះ",
     body: "គេហទំព័រនេះរក្សាទុកជម្រើសខូគីក្នុងកម្មវិធីរុករកនេះ។ ប្រសិនបើអ្នកភ្ជាប់ MetaMask ឬ Trust Wallet វាក៏រក្សាទុកអាសយដ្ឋាននោះ និងការរំលឹកបង់ប្រាក់ប្រចាំខែនៅលើឧបករណ៍នេះ។ Google AdSense អាចកំណត់ខូគីផ្សាយពាណិជ្ជកម្ម ដើម្បីបង្ហាញពាណិជ្ជកម្ម។ វាមិនទទួលឃ្លាសម្ងាត់ និងមិនលក់ប្រវត្តិរូបរបស់អ្នកទេ។",
@@ -166,6 +175,7 @@ const km: Dictionary = {
     presidentEyebrow: "ប្រធានម៉ាក",
     presidentBody: "Shenze Sun គឺជាអ្នកទទួលខុសត្រូវចំពោះ Mattix។ ឆានែលផ្ទាល់ខ្លួនដាច់ដោយឡែកពីភាពយន្តម៉ាក។",
     presidentCta: "Shenze Sun នៅលើ YouTube",
+    presidentProfile: "ប្រវត្តិរូប Shenze Sun",
     presidentEmpty: "ភាពយន្តថ្មីរបស់ Shenze Sun នឹងបង្ហាញនៅទីនេះ។",
     officesTitle: "ការិយាល័យ",
     officesLead: "ការិយាល័យពីរ។ សូមហៅលេខនៃទីក្រុងដែលអ្នកកំពុងសរសេរ។",

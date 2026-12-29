@@ -130,6 +130,15 @@ const zhHant: Dictionary = {
     signedOutOthers: "其他裝置已登出。",
   },
   footer: { terms: "使用條款", privacy: "私隱", serviceTerms: "服務條款", legal: "法律資訊" },
+  notFound: {
+    code: "404",
+    title: "Mattix 上沒有這個頁面",
+    lead: "地址可能輸錯了，或者頁面已經移動。請從 Mattix 首頁或下面的連結繼續。",
+    home: "返回 Mattix",
+    contact: "聯絡",
+    continue: "繼續瀏覽 Mattix",
+    social: "Mattix 社交媒體",
+  },
   cookie: {
     title: "本站的 Cookie",
     body: "本站在這台瀏覽器裡保存你對 Cookie 的選擇。如果你連接 MetaMask 或 Trust Wallet，本機還會保存該錢包地址和每月付款提醒。Google AdSense 可能會設定廣告 Cookie 以展示廣告。本站不會收到你的助記詞，也不出售你的資料。",
@@ -160,6 +169,7 @@ const zhHant: Dictionary = {
     presidentEyebrow: "品牌負責人",
     presidentBody: "Shenze Sun 是 Mattix 的負責人。個人頻道與品牌影片是分開的。",
     presidentCta: "Shenze Sun 的 YouTube",
+    presidentProfile: "Shenze Sun 簡介",
     presidentEmpty: "Shenze Sun 的新影片會顯示在這裡。",
     officesTitle: "辦公室",
     officesLead: "兩處辦公室。請撥打你所在城市對應的電話。",

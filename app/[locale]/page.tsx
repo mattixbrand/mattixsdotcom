@@ -63,9 +63,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <p className="eyebrow">{dict.home.presidentEyebrow}</p>
           <h2>{site.president.name}</h2>
           <p>{dict.home.presidentBody}</p>
-          <a className="button" href={site.president.youtube} target="_blank" rel="noreferrer">
-            {dict.home.presidentCta}
-          </a>
+          <div className="hero-actions">
+            <a className="button" href={site.president.profile}>
+              {dict.home.presidentProfile}
+            </a>
+            <a className="button ghost" href={site.president.youtube} target="_blank" rel="noreferrer">
+              {dict.home.presidentCta}
+            </a>
+          </div>
         </div>
         {presidentFilm ? (
           <figure className="video-frame">
