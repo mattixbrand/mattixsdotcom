@@ -131,6 +131,9 @@ export const site = {
     { id: "telegram", label: "Telegram", href: "https://t.me/MattixBrand", handle: "@MattixBrand" },
     { id: "telegram-group", label: "Telegram group", href: "https://t.me/MattixGroup", handle: "MattixGroup" },
     { id: "discord", label: "Discord", href: "https://discord.gg/PR8xMTdr3", handle: "Mattix Server" },
+    { id: "x", label: "X", href: "https://x.com/mattix_brand", handle: "@mattix_brand" },
+    { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/mattixbrand/", handle: "mattixbrand" },
+    { id: "github", label: "GitHub", href: "https://github.com/mattixbrand", handle: "mattixbrand" },
   ] satisfies SocialLink[],
   personalSocial: [
     { id: "youtube", label: "YouTube", href: "https://www.youtube.com/@shenzesun", handle: "@shenzesun" },
@@ -140,6 +143,8 @@ export const site = {
     { id: "telegram", label: "Telegram", href: "https://t.me/shenzesun", handle: "@shenzesun" },
     { id: "weibo", label: "Weibo", href: "https://weibo.com/shenzesun", handle: "shenzesun" },
     { id: "kofi", label: "Ko-fi", href: "https://ko-fi.com/shenzesun", handle: "shenzesun" },
+    { id: "x", label: "X", href: "https://x.com/shenzesun", handle: "@shenzesun" },
+    { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/shenzesun", handle: "shenzesun" },
   ] satisfies SocialLink[],
   donations: {
     currency: "USD",

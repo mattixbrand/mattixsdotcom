@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Mattix all social media",
-  description: "YouTube, Facebook, Instagram, TikTok, Telegram, and Discord for Mattix.",
+  description: "YouTube, Facebook, Instagram, X, LinkedIn, GitHub, TikTok, Telegram, and Discord for Mattix.",
   alternates: { canonical: "/social" },
 };
 

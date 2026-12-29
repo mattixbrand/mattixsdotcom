@@ -11,6 +11,10 @@ const brandAliases: Record<string, string> = {
   telegramgroup: "telegram-group",
   group: "telegram-group",
   discord: "discord",
+  x: "x",
+  twitter: "x",
+  linkedin: "linkedin",
+  github: "github",
 };
 
 const personAliases: Record<string, string> = {
@@ -22,6 +26,9 @@ const personAliases: Record<string, string> = {
   weibo: "weibo",
   kofi: "kofi",
   "ko-fi": "kofi",
+  x: "x",
+  twitter: "x",
+  linkedin: "linkedin",
 };
 
 export const socialListingPaths = new Set(["social", "shenzesun"]);

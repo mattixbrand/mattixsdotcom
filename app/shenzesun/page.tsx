@@ -7,7 +7,7 @@ import { socialDestination } from "@/lib/social-redirect";
 
 export const metadata: Metadata = {
   title: "Shenze Sun · Brand president of Mattix",
-  description: "Shenze Sun is the brand president of Mattix. Profile, role, and official personal channels.",
+  description: "Shenze Sun is the brand president of Mattix. Profile, role, and official personal channels, including X and LinkedIn.",
   alternates: { canonical: "/shenzesun" },
 };
 
