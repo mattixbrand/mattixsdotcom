@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { EmptyFilms, VideoCard } from "@/components/Videos";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, localeTags } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 import { getChannelVideos } from "@/lib/youtube";
 
 export async function generateMetadata({
@@ -12,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.videos.title, description: dict.videos.lead };
+  return publicPageMetadata(locale, "/videos", { title: dict.videos.title, description: dict.videos.lead });
 }
 
 export default async function VideosPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -4,6 +4,7 @@ import { AdminBillingDesk } from "@/components/AdminBillingDesk";
 import { MfaGate } from "@/components/MfaGate";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { privatePageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -12,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.billing.adminTitle, description: dict.billing.adminLead };
+  return privatePageMetadata(dict.billing.adminTitle, dict.billing.adminLead);
 }
 
 export default async function AdminBillingPage({ params }: { params: Promise<{ locale: string }> }) {

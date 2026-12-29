@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { DonatePanel } from "@/components/DonatePanel";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export async function generateMetadata({
@@ -12,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.donate.title, description: dict.donate.lead };
+  return publicPageMetadata(locale, "/donate", { title: dict.donate.title, description: dict.donate.lead });
 }
 
 export default async function DonatePage({ params }: { params: Promise<{ locale: string }> }) {

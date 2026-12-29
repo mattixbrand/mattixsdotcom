@@ -1,11 +1,19 @@
+import type { Metadata } from "next";
 import { ConnectSections } from "@/components/Connect";
 import { Offices } from "@/components/Offices";
 import { EmptyFilms, VideoCard, VideoFrame } from "@/components/Videos";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, localePath, localeTags } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { getHomeFilms } from "@/lib/youtube";
 import { notFound } from "next/navigation";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const dict = getDictionary(locale);
+  return publicPageMetadata(locale, "/", { description: dict.meta.description });
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

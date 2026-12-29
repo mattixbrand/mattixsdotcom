@@ -6,6 +6,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { Offices } from "@/components/Offices";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export async function generateMetadata({
@@ -15,7 +16,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.contact.title, description: dict.contact.lead };
+  return publicPageMetadata(locale, "/contact", { title: dict.contact.title, description: dict.contact.lead });
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {

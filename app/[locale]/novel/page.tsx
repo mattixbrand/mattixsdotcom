@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { EmptyFilms, VideoCard, VideoFrame } from "@/components/Videos";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, localeTags } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { getNovelVideos } from "@/lib/youtube";
 
@@ -13,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.nav.novel, description: dict.novel.body };
+  return publicPageMetadata(locale, "/novel", { title: dict.nav.novel, description: dict.novel.body });
 }
 
 export default async function NovelPage({ params }: { params: Promise<{ locale: string }> }) {

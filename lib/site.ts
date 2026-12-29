@@ -75,7 +75,7 @@ export type ServiceGroup = {
 
 export const site = {
   name: "Mattix",
-  url: "https://mattixs.com",
+  url: "https://www.mattixs.com",
   shortBio: "Vlogger and software engineer",
   location: "Cambodia",
   tagline: "Films, a novel, and software for hire.",

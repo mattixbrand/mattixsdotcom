@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { FinanceAuthForm } from "@/components/FinanceAuthForm";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, localePath } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -11,7 +12,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.finance.title, description: dict.finance.lead };
+  return publicPageMetadata(locale, "/finance", { title: dict.finance.title, description: dict.finance.lead });
 }
 
 export default async function FinancePage({ params }: { params: Promise<{ locale: string }> }) {

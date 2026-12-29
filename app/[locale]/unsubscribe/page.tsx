@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { UnsubscribeForm } from "@/components/UnsubscribeForm";
 import { getDictionary, type Dictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { privatePageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -12,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.account.unsubscribeTitle, description: dict.account.unsubscribeLead };
+  return privatePageMetadata(dict.account.unsubscribeTitle, dict.account.unsubscribeLead);
 }
 
 type UnsubscribeSearch = Promise<{ token?: string | string[] }>;

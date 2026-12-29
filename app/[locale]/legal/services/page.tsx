@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LegalDocument } from "@/components/LegalDocument";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -11,7 +12,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.legal.services.title, description: dict.legal.services.summary };
+  return publicPageMetadata(locale, "/legal/services", { title: dict.legal.services.title, description: dict.legal.services.summary });
 }
 
 export default async function ServiceTermsPage({ params }: { params: Promise<{ locale: string }> }) {

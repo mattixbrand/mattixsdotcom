@@ -4,6 +4,7 @@ import { FinanceApp } from "@/components/FinanceApp";
 import { MfaGate } from "@/components/MfaGate";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { privatePageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -12,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.finance.appTitle, description: dict.finance.lead };
+  return privatePageMetadata(dict.finance.appTitle, dict.finance.lead);
 }
 
 export default async function FinanceDashboardPage({ params }: { params: Promise<{ locale: string }> }) {

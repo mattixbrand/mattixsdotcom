@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AccountDesk } from "@/components/AccountDesk";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/config";
+import { privatePageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -12,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.account.title, description: dict.account.lead };
+  return privatePageMetadata(dict.account.title, dict.account.lead);
 }
 
 export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {

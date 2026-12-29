@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, localePath } from "@/lib/i18n/config";
+import { publicPageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export async function generateMetadata({
@@ -11,7 +12,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const dict = getDictionary(locale);
-  return { title: dict.services.title, description: dict.services.lead };
+  return publicPageMetadata(locale, "/services", { title: dict.services.title, description: dict.services.lead });
 }
 
 export default async function ServicesPage({ params }: { params: Promise<{ locale: string }> }) {
