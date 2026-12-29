@@ -1,11 +1,11 @@
 "use client";
 
-import { signOut } from "firebase/auth";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { AccountSecurity } from "@/components/AccountSecurity";
 import { FinanceAuthForm } from "@/components/FinanceAuthForm";
 import { MfaGate } from "@/components/MfaGate";
+import { signOutAccount } from "@/lib/account/sign-out";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 import { localePath, type Locale } from "@/lib/i18n/config";
@@ -47,7 +47,13 @@ export function AccountDesk({
           <a className="button ghost-ink" href={localePath(locale, "/billing")}>
             {account.billing}
           </a>
-          <button className="button ghost-ink" type="button" onClick={() => signOut(getFirebaseAuth())}>
+          <button
+            className="button ghost-ink"
+            type="button"
+            onClick={() => {
+              void user.getIdToken().then((token) => signOutAccount(getFirebaseAuth(), token));
+            }}
+          >
             {account.signOut}
           </button>
         </div>

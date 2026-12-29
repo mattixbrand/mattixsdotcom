@@ -2,6 +2,7 @@ import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { confirmMfaEmail, startMfaEmail } from "@/lib/account/auth-mail";
 import { dropChallenge, overLimit, takeChallenge } from "@/lib/account/challenge";
 import { confirmPhoneMfa, startPhoneChallenge } from "@/lib/account/phone";
+import { rememberTrust } from "@/lib/account/devices";
 import { requireAccountSession, markMfaOk } from "@/lib/account/session";
 import { activeTotpSecret, consumeRecoveryCode, listPasskeys, updatePasskeyCounter } from "@/lib/account/store";
 import { verifyTotp } from "@/lib/account/totp";
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
     }).catch(() => null);
     if (!verified?.verified) return Response.json({ error: "mfa" }, { status: 403 });
     await updatePasskeyCounter(match.credential_id, verified.authenticationInfo.newCounter);
+    await rememberTrust(request, uid, match.credential_id);
     return pass();
   }
 

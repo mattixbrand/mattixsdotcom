@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { signOut } from "firebase/auth";
+import { signOutAccount } from "@/lib/account/sign-out";
 import {
   addDoc,
   collection,
@@ -294,7 +294,13 @@ export function FinanceApp({ locale, copy }: { locale: Locale; copy: Dictionary[
               ? `${copy.topUp} · ${copy.credits}: ${credits.usableCredits} · ${wallets.length}/${credits.walletLimit}`
               : copy.topUp}
           </a>
-          <button className="button" type="button" onClick={() => signOut(getFirebaseAuth())}>
+          <button
+            className="button"
+            type="button"
+            onClick={() => {
+              void user.getIdToken().then((token) => signOutAccount(getFirebaseAuth(), token));
+            }}
+          >
             {copy.signOut}
           </button>
         </div>

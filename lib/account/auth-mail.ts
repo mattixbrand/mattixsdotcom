@@ -4,7 +4,7 @@ import { dropChallenge, getChallenge, overLimit, putChallenge, takeChallenge } f
 import { codeMatches, hashCode, randomCode } from "@/lib/account/crypto";
 import { saveEmailVerified } from "@/lib/account/store";
 import { findAccountUid, markFirebaseEmailVerified, passwordAdminReady, setAccountPassword } from "@/lib/firebase/admin";
-import { sendMail } from "@/lib/mail";
+import { otpMail, sendMail } from "@/lib/mail";
 
 type MailChallenge = {
   hash: string;
@@ -55,8 +55,7 @@ export async function startEmailVerification(uid: string, email: string) {
   await putChallenge(verifyKey(uid), { hash: hashCode(code), email } satisfies MailChallenge, CODE_TTL);
   const sent = await sendMail({
     to: email,
-    subject: "Verify your Mattix Account email",
-    text: `Your Mattix Account verification code is ${code}. It expires in 10 minutes.\n\nEnter it at https://www.mattixs.com/en/account\n\nIf you did not create a Mattix Account, ignore this message.`,
+    ...otpMail("verify", code),
   });
   if (!sent.ok) {
     await dropChallenge(verifyKey(uid));
@@ -72,8 +71,7 @@ export async function startMfaEmail(uid: string, email: string) {
   await putChallenge(`mail-mfa:${uid}`, { hash: hashCode(code), email } satisfies MailChallenge, CODE_TTL);
   const sent = await sendMail({
     to: email,
-    subject: "Your Mattix Account sign-in code",
-    text: `Your Mattix Account sign-in code is ${code}. It expires in 10 minutes.\n\nIf you did not try to sign in, reset your password and review your account security.`,
+    ...otpMail("sign-in", code),
   });
   if (!sent.ok) {
     await dropChallenge(`mail-mfa:${uid}`);
@@ -108,8 +106,7 @@ export async function startPasswordReset(email: string, ip: string) {
   await putChallenge(resetKey(clean), { hash: hashCode(code), email: clean } satisfies MailChallenge, CODE_TTL);
   const sent = await sendMail({
     to: clean,
-    subject: "Reset your Mattix Account password",
-    text: `Your Mattix Account password reset code is ${code}. It expires in 10 minutes.\n\nIf you did not ask to reset a password, ignore this message. Your password stays the same.`,
+    ...otpMail("reset", code),
   });
   if (!sent.ok) {
     await dropChallenge(resetKey(clean));

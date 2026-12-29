@@ -52,6 +52,37 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
+export function otpMail(kind: "sign-in" | "verify" | "reset", code: string) {
+  const purpose =
+    kind === "verify" ? "email verification code" : kind === "reset" ? "password reset code" : "sign-in code";
+  const subject =
+    kind === "verify"
+      ? "Your Mattix Account verification code"
+      : kind === "reset"
+        ? "Your Mattix Account password reset code"
+        : "Your Mattix Account sign-in code";
+  const ignore =
+    kind === "verify"
+      ? "If you did not create a Mattix Account, ignore this message."
+      : kind === "reset"
+        ? "If you did not ask to reset a password, ignore this message. Your password stays the same."
+        : "If you did not try to sign in, ignore this message and review your account security.";
+  const text = `${code}\n\nYour Mattix Account ${purpose} is ${code}. It expires in 10 minutes.\n\nEnter this code at https://www.mattixs.com/en/account\n\n${ignore}\nDo not share this code.`;
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4efe6;font-family:Arial,Helvetica,sans-serif;color:#1f1a14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fffdf8;border:1px solid #e2d8c8">
+<tr><td style="padding:20px 28px;border-bottom:1px solid #e2d8c8;font-size:20px;font-weight:bold;letter-spacing:1px">Mattix</td></tr>
+<tr><td style="padding:24px 28px">
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6">Your Mattix Account ${escapeHtml(purpose)} is:</p>
+<p style="margin:0 0 16px;font-size:32px;letter-spacing:6px;font-weight:bold">${escapeHtml(code)}</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6">It expires in 10 minutes. Enter it at <a href="https://www.mattixs.com/en/account" style="color:#8a5a2b">https://www.mattixs.com/en/account</a>.</p>
+<p style="margin:0;font-size:15px;line-height:1.6">${escapeHtml(ignore)} Do not share this code.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e2d8c8;font-size:12px;color:#6f665a">Mattix · https://www.mattixs.com · ${escapeHtml(noReplyEmail())}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+
 export function brandedHtml(subject: string, text: string) {
   const body = escapeHtml(text).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#8a5a2b">$1</a>');
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#f4efe6;font-family:Arial,Helvetica,sans-serif;color:#1f1a14">

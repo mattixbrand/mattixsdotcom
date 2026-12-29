@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { startAuthentication } from "@simplewebauthn/browser";
-import { sendEmailVerification, signOut, type User } from "firebase/auth";
+import { sendEmailVerification, type User } from "firebase/auth";
 import { useAuth } from "@/components/AuthProvider";
+import { signOutAccount } from "@/lib/account/sign-out";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -265,7 +266,13 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
   if (!user || !gate) return children;
 
   const signOutButton = (
-    <button className="text-button" type="button" onClick={() => void signOut(getFirebaseAuth())}>
+    <button
+      className="text-button"
+      type="button"
+      onClick={() => {
+        void user.getIdToken().then((token) => signOutAccount(getFirebaseAuth(), token));
+      }}
+    >
       {copy.signOut}
     </button>
   );

@@ -5,6 +5,7 @@ import {
 } from "@simplewebauthn/server";
 import { securityNotice } from "@/lib/account/auth-mail";
 import { putChallenge, takeChallenge } from "@/lib/account/challenge";
+import { rememberTrust } from "@/lib/account/devices";
 import { markMfaOk, requireAccountSession } from "@/lib/account/session";
 import { deletePasskey, ensureRecoveryCodes, listPasskeys, savePasskey } from "@/lib/account/store";
 import { relyingParty, webauthnKey } from "@/lib/account/webauthn";
@@ -87,6 +88,7 @@ export async function POST(request: Request) {
     );
     if (!saved) return Response.json({ error: "passkey" }, { status: 409 });
     await markMfaOk(auth.session, request);
+    await rememberTrust(request, uid, credential.id);
     const recovery = await ensureRecoveryCodes(uid);
     securityNotice(email, `A new ${cached.kind === "security-key" ? "security key" : "passkey"} was added to your Mattix Account.`);
     return Response.json({ ok: true, recovery });

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
-import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, signOut, updatePassword } from "firebase/auth";
+import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword } from "firebase/auth";
 import { useAuth } from "@/components/AuthProvider";
+import { signOutAccount } from "@/lib/account/sign-out";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -462,7 +463,7 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
                     });
                     if (!body) return;
                     if (body.current) {
-                      await signOut(getFirebaseAuth());
+                      await signOutAccount(getFirebaseAuth(), await user.getIdToken());
                       return;
                     }
                     setNotice(copy.deviceSignedOut);

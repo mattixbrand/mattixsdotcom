@@ -33,11 +33,11 @@ type PasskeyRow = {
   created_at: Date;
 };
 
-const globalForSecurity = globalThis as { mattixSecuritySchemaV2?: Promise<void> };
+const globalForSecurity = globalThis as { mattixSecuritySchemaV3?: Promise<void> };
 
 async function migrateSecurity() {
   await billingDb();
-  await migrateOnce("security", 2, (sql) => {
+  await migrateOnce("security", 3, (sql) => {
     sql(`
       CREATE TABLE IF NOT EXISTS account_security (
         uid TEXT PRIMARY KEY,
@@ -106,15 +106,18 @@ async function migrateSecurity() {
       )
     `);
     sql(`CREATE INDEX IF NOT EXISTS account_sessions_uid_idx ON account_sessions (uid, last_seen DESC)`);
+    sql(`ALTER TABLE account_passkeys ADD COLUMN IF NOT EXISTS last_device_id TEXT`);
+    sql(`ALTER TABLE account_passkeys ADD COLUMN IF NOT EXISTS last_ip_hash TEXT`);
+    sql(`ALTER TABLE account_passkeys ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`);
   });
 }
 
 export async function securityDb() {
-  if (!globalForSecurity.mattixSecuritySchemaV2) globalForSecurity.mattixSecuritySchemaV2 = migrateSecurity();
+  if (!globalForSecurity.mattixSecuritySchemaV3) globalForSecurity.mattixSecuritySchemaV3 = migrateSecurity();
   try {
-    await globalForSecurity.mattixSecuritySchemaV2;
+    await globalForSecurity.mattixSecuritySchemaV3;
   } catch (error) {
-    globalForSecurity.mattixSecuritySchemaV2 = undefined;
+    globalForSecurity.mattixSecuritySchemaV3 = undefined;
     throw error;
   }
   return billingDb();

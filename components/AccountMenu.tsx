@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
 import { useAuth } from "@/components/AuthProvider";
+import { signOutAccount } from "@/lib/account/sign-out";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { Dictionary } from "@/lib/i18n";
 import { localePath, type Locale } from "@/lib/i18n/config";
@@ -99,7 +99,7 @@ export function AccountMenu({ locale, copy }: { locale: Locale; copy: Dictionary
                 type="button"
                 onClick={() => {
                   setOpen(false);
-                  void signOut(getFirebaseAuth());
+                  void user.getIdToken().then((token) => signOutAccount(getFirebaseAuth(), token));
                 }}
               >
                 {copy.signOut}

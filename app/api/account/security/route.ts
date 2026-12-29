@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { emailVerificationPending } from "@/lib/account/auth-mail";
-import { assessSignInRisk, ensureDeviceCookie, listAccountSessions } from "@/lib/account/devices";
+import { assessSignInRisk, listAccountSessions, resolveDeviceId } from "@/lib/account/devices";
 import { requireAccountSession } from "@/lib/account/session";
 import { listPasskeys } from "@/lib/account/store";
 import { telegramAppConfigured } from "@/lib/account/telegram";
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
   const { session } = auth;
   try {
-    const deviceId = await ensureDeviceCookie(request);
+    const deviceId = await resolveDeviceId(request, session.uid);
     const security = session.security;
     const locale = new URL(request.url).searchParams.get("locale") ?? "";
     const risk = await assessSignInRisk(request, session.uid, deviceId);
