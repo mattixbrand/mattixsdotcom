@@ -10,6 +10,7 @@ type PhoneChallenge = {
   hash: string;
   channel: string;
   requestId?: string;
+  tokenKey?: string;
 };
 
 const CODE_TTL = 600;
@@ -33,9 +34,12 @@ export async function startPhoneChallenge(uid: string, phone: string, channel: s
 
   const code = randomCode(6);
   let requestId = "";
+  let tokenKey = "";
   let used = channel;
   if (channel === "telegram") {
-    requestId = await sendTelegramCode(phone, code, CODE_TTL);
+    const sent = await sendTelegramCode(phone, code, CODE_TTL);
+    requestId = sent.requestId;
+    tokenKey = sent.tokenKey;
     if (!requestId) {
       if (!whatsappAppConfigured() || !(await sendWhatsAppCode(phone, code))) return "send" as const;
       used = "whatsapp";
@@ -45,7 +49,7 @@ export async function startPhoneChallenge(uid: string, phone: string, channel: s
   }
   await putChallenge(
     challengeKey(uid),
-    { phone, hash: hashCode(code), channel: used, requestId } satisfies PhoneChallenge,
+    { phone, hash: hashCode(code), channel: used, requestId, tokenKey } satisfies PhoneChallenge,
     CODE_TTL,
   );
   return used === "whatsapp" ? ("whatsapp" as const) : ("telegram" as const);
@@ -63,7 +67,8 @@ export async function confirmPhoneChallenge(uid: string, code: string) {
   if (!(await takeChallenge<PhoneChallenge>(challengeKey(uid)))) return null;
   if (challenge.channel === "telegram" && challenge.requestId) {
     const requestId = challenge.requestId;
-    after(() => reportTelegramVerified(requestId, clean));
+    const tokenKey = challenge.tokenKey ?? "";
+    after(() => reportTelegramVerified(requestId, clean, tokenKey));
   }
   return challenge.phone;
 }
