@@ -372,12 +372,13 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
-          const channel = formValue(form, "channel") || "telegram";
+          const channel = formValue(form, "channel") || (state?.whatsappReady ? "whatsapp" : "telegram");
           const number = formValue(form, "phone");
           void run(async () => {
-            if (!(await post("/api/account/phone", { action: "start", phone: number, channel }))) return;
+            const started = await post<{ channel?: string }>("/api/account/phone", { action: "start", phone: number, channel });
+            if (!started) return;
             setPhoneSent(true);
-            setNotice(channel === "telegram" ? copy.telegramCodeSent : copy.codeSent);
+            setNotice(started.channel === "telegram" ? copy.telegramCodeSent : copy.codeSent);
           });
         }}
       >
@@ -395,7 +396,7 @@ export function AccountSecurity({ copy, locale }: { copy: Dictionary["account"];
         </label>
         <label>
           {copy.phoneChannel}
-          <select name="channel" defaultValue={state.telegramReady || !state.whatsappReady ? "telegram" : "whatsapp"}>
+          <select name="channel" defaultValue={state.whatsappReady ? "whatsapp" : "telegram"}>
             <option value="telegram" disabled={state ? !state.telegramReady : false}>
               {copy.channelTelegram}
             </option>

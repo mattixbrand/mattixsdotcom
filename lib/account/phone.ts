@@ -33,14 +33,22 @@ export async function startPhoneChallenge(uid: string, phone: string, channel: s
 
   const code = randomCode(6);
   let requestId = "";
+  let used = channel;
   if (channel === "telegram") {
     requestId = await sendTelegramCode(phone, code, CODE_TTL);
-    if (!requestId) return "send" as const;
+    if (!requestId) {
+      if (!whatsappAppConfigured() || !(await sendWhatsAppCode(phone, code))) return "send" as const;
+      used = "whatsapp";
+    }
   } else if (!(await sendWhatsAppCode(phone, code))) {
     return "send" as const;
   }
-  await putChallenge(challengeKey(uid), { phone, hash: hashCode(code), channel, requestId } satisfies PhoneChallenge, CODE_TTL);
-  return "ok" as const;
+  await putChallenge(
+    challengeKey(uid),
+    { phone, hash: hashCode(code), channel: used, requestId } satisfies PhoneChallenge,
+    CODE_TTL,
+  );
+  return used === "whatsapp" ? ("whatsapp" as const) : ("telegram" as const);
 }
 
 export async function confirmPhoneChallenge(uid: string, code: string) {

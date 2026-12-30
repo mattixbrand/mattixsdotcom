@@ -74,10 +74,12 @@ export async function sendWhatsAppCode(phone: string, code: string) {
   if (!phoneId) return false;
   const template = process.env.WHATSAPP_AUTH_TEMPLATE?.trim();
   if (!template) return false;
+  const digits = phone.replace(/[^\d]/g, "");
+  if (!digits) return false;
   const payload = {
     messaging_product: "whatsapp",
     recipient_type: "individual",
-    to: phone.replace(/^\+/, ""),
+    to: `+${digits}`,
     type: "template",
     template: {
       name: template,

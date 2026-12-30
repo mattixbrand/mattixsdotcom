@@ -2,6 +2,7 @@ import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { confirmMfaEmail, startMfaEmail } from "@/lib/account/auth-mail";
 import { dropChallenge, overLimit, takeChallenge } from "@/lib/account/challenge";
 import { confirmPhoneMfa, startPhoneChallenge } from "@/lib/account/phone";
+import { whatsappAppConfigured } from "@/lib/account/whatsapp";
 import { rememberTrust } from "@/lib/account/devices";
 import { requireAccountSession, markMfaOk } from "@/lib/account/session";
 import { activeTotpSecret, consumeRecoveryCode, listPasskeys, updatePasskeyCounter } from "@/lib/account/store";
@@ -44,13 +45,14 @@ export async function POST(request: Request) {
   }
   if (action === "phone-start") {
     if (!session.security.phoneVerified || !session.security.phone) return Response.json({ error: "phone" }, { status: 403 });
-    const channel = typeof payload.channel === "string" ? payload.channel : "telegram";
+    const channel =
+      typeof payload.channel === "string" ? payload.channel : whatsappAppConfigured() ? "whatsapp" : "telegram";
     if (!["telegram", "whatsapp"].includes(channel)) return Response.json({ error: "channel" }, { status: 400 });
     const started = await startPhoneChallenge(uid, session.security.phone, channel);
     if (started === "limit") return Response.json({ error: "limit" }, { status: 429 });
     if (started === "unavailable") return Response.json({ error: "unavailable" }, { status: 503 });
-    if (started !== "ok") return Response.json({ error: "send" }, { status: 502 });
-    return Response.json({ ok: true });
+    if (started !== "telegram" && started !== "whatsapp") return Response.json({ error: "send" }, { status: 502 });
+    return Response.json({ ok: true, channel: started });
   }
   if (action === "phone-confirm") {
     const phoneCode = typeof payload.code === "string" ? payload.code : "";

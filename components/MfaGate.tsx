@@ -134,6 +134,7 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
   const [busy, setBusy] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [phoneSent, setPhoneSent] = useState(false);
+  const [phoneChannel, setPhoneChannel] = useState<"telegram" | "whatsapp">("whatsapp");
 
   useEffect(() => {
     if (!ready || !user) return;
@@ -141,6 +142,7 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
     void loadGate(user).then((next) => {
       if (!active) return;
       setGate(next);
+      setPhoneChannel(next.whatsappReady ? "whatsapp" : "telegram");
       if (next.failed || next.needed || next.verified) return;
       void autoSend(user).then((result) => {
         if (!active) return;
@@ -370,6 +372,19 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
           ) : null}
           {gate.phoneVerified ? (
             <>
+              {!phoneSent && gate.telegramReady && gate.whatsappReady ? (
+                <label>
+                  {copy.phoneChannel}
+                  <select
+                    name="phoneChannel"
+                    value={phoneChannel}
+                    onChange={(event) => setPhoneChannel(event.target.value === "telegram" ? "telegram" : "whatsapp")}
+                  >
+                    <option value="whatsapp">{copy.channelWhatsapp}</option>
+                    <option value="telegram">{copy.channelTelegram}</option>
+                  </select>
+                </label>
+              ) : null}
               {phoneSent ? (
                 <label>
                   {copy.phoneSignInCode}
@@ -387,7 +402,7 @@ export function MfaGate({ copy, children }: { copy: Dictionary["account"]; child
                     setError("");
                     try {
                       if (!phoneSent) {
-                        const channel = gate.telegramReady ? "telegram" : "whatsapp";
+                        const channel = gate.whatsappReady ? phoneChannel : "telegram";
                         const started = await postAs(user, "/api/account/mfa", { action: "phone-start", channel });
                         if (!started.ok) {
                           setError(started.status === 429 ? copy.tooMany : copy.securityError);
