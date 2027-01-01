@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { TurnstileField } from "@/components/TurnstileField";
+import { BillingWalletPay } from "@/components/BillingWalletPay";
 import { billingPacks } from "@/lib/billing/catalog";
+import { directDeposit } from "@/lib/billing/deposit";
 import { cryptoAssets, paymentUri, type CryptoAssetId } from "@/lib/crypto";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { localePath, type Locale } from "@/lib/i18n/config";
@@ -49,6 +51,56 @@ type TaxInfo = {
   collectTax: boolean;
   reason: string;
 };
+
+function DepositDetails({
+  copy,
+  copied,
+  onCopy,
+}: {
+  copy: Dictionary["billing"];
+  copied: string;
+  onCopy: (value: string) => Promise<void>;
+}) {
+  return (
+    <div className="billing-deposit">
+      <p>{copy.depositTitle}</p>
+      <p>{copy.depositUsdc}</p>
+      <p>
+        {copy.depositEns}: <code>{directDeposit.ens}</code>{" "}
+        <button className="text-button" type="button" onClick={() => void onCopy(directDeposit.ens)}>
+          {copied === directDeposit.ens ? copy.copied : copy.copy}
+        </button>
+      </p>
+      <p>
+        {copy.depositAddress}: <code>{directDeposit.address}</code>{" "}
+        <button className="text-button" type="button" onClick={() => void onCopy(directDeposit.address)}>
+          {copied === directDeposit.address ? copy.copied : copy.copy}
+        </button>
+      </p>
+      <p>
+        {copy.depositAccount}: <code>{directDeposit.accountNumber}</code>{" "}
+        <button className="text-button" type="button" onClick={() => void onCopy(directDeposit.accountNumber)}>
+          {copied === directDeposit.accountNumber ? copy.copied : copy.copy}
+        </button>
+      </p>
+      <p>
+        {copy.depositRouting}: <code>{directDeposit.routingNumber}</code>{" "}
+        <button className="text-button" type="button" onClick={() => void onCopy(directDeposit.routingNumber)}>
+          {copied === directDeposit.routingNumber ? copy.copied : copy.copy}
+        </button>
+      </p>
+      <p>
+        {copy.depositBank}: {directDeposit.bankName}
+      </p>
+      <p>
+        {copy.depositType}: {directDeposit.accountType}
+      </p>
+      <p>
+        {copy.depositBankAddress}: {directDeposit.bankAddress}
+      </p>
+    </div>
+  );
+}
 
 function PayQr({ value }: { value: string }) {
   const [src, setSrc] = useState("");
@@ -102,7 +154,7 @@ export function BillingDesk({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
   const [tax, setTax] = useState<TaxInfo | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
 
@@ -165,7 +217,7 @@ export function BillingDesk({
         return;
       }
       setInvoice(body.invoice);
-      setCopied(false);
+      setCopied("");
       setNotice(copy.invoiceCreated);
       await loadBilling(token).catch(() => undefined);
       requestAnimationFrame(() => document.getElementById("billing-invoice")?.scrollIntoView({ behavior: "smooth" }));
@@ -201,12 +253,8 @@ export function BillingDesk({
     }
   }
 
-  async function confirmPayment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submitConfirm(txHash: string, senderAddress: string) {
     if (!user || !invoice) return;
-    const form = new FormData(event.currentTarget);
-    const txHash = String(form.get("txHash") ?? "").trim();
-    const senderAddress = String(form.get("senderAddress") ?? "").trim();
     setBusy(true);
     setError("");
     setNotice("");
@@ -239,12 +287,18 @@ export function BillingDesk({
     }
   }
 
+  async function confirmPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    await submitConfirm(String(form.get("txHash") ?? "").trim(), String(form.get("senderAddress") ?? "").trim());
+  }
+
   async function copyAddress(address: string) {
     try {
       await navigator.clipboard.writeText(address);
-      setCopied(true);
+      setCopied(address);
     } catch {
-      setCopied(false);
+      setCopied("");
     }
   }
 
@@ -355,6 +409,7 @@ export function BillingDesk({
             {copy.method}
             <select value={method} onChange={(event) => setMethod(event.target.value)}>
               <option value="crypto">{copy.methodCrypto}</option>
+              <option value="deposit">{copy.methodDeposit}</option>
               <option value="manual">{copy.methodManual}</option>
             </select>
           </label>
@@ -369,6 +424,11 @@ export function BillingDesk({
                 ))}
               </select>
             </label>
+          ) : method === "deposit" ? (
+            <>
+              <p>{copy.depositLead}</p>
+              <DepositDetails copy={copy} copied={copied} onCopy={copyAddress} />
+            </>
           ) : (
             <p>{copy.manualLead}</p>
           )}
@@ -403,7 +463,7 @@ export function BillingDesk({
               <p>{invoice.address}</p>
               <p>
                 <button className="text-button" type="button" onClick={() => copyAddress(invoice.address)}>
-                  {copied ? copy.copied : copy.copy}
+                  {copied === invoice.address ? copy.copied : copy.copy}
                 </button>
               </p>
               {payUri ? <PayQr value={payUri} /> : null}
@@ -412,6 +472,21 @@ export function BillingDesk({
                   <a href={payUri}>{copy.openWallet}</a>
                 </p>
               ) : null}
+              {invoice.asset ? (
+                <BillingWalletPay
+                  asset={invoice.asset}
+                  address={invoice.address}
+                  amountUnits={invoice.amountUnits}
+                  copy={copy}
+                  busy={busy}
+                  onPaid={submitConfirm}
+                />
+              ) : null}
+            </>
+          ) : invoice.method === "deposit" ? (
+            <>
+              <DepositDetails copy={copy} copied={copied} onCopy={copyAddress} />
+              <p>{fill(copy.depositPay, { id: invoice.publicId, usd: invoice.usd })}</p>
             </>
           ) : (
             <p>{fill(copy.manualPay, { id: invoice.publicId, usd: invoice.usd })}</p>
@@ -419,7 +494,7 @@ export function BillingDesk({
           <p>{fill(copy.invoiceExpires, { date: `${new Date(invoice.expiresAt).toISOString().replace("T", " ").slice(0, 16)} UTC` })}</p>
           <form className="contact-form" onSubmit={confirmPayment}>
             <label>
-              {invoice.method === "manual" ? copy.paymentReference : copy.txHash}
+              {invoice.method === "manual" || invoice.method === "deposit" ? copy.paymentReference : copy.txHash}
               <input name="txHash" required maxLength={120} />
             </label>
             <label>
@@ -427,10 +502,12 @@ export function BillingDesk({
               <input name="senderAddress" maxLength={120} />
             </label>
             <button className="button" type="submit" disabled={busy}>
-              {invoice.method === "manual" ? copy.submitReview : copy.confirm}
+              {invoice.method === "manual" || invoice.method === "deposit" ? copy.submitReview : copy.confirm}
             </button>
           </form>
-          <p className="fine-print">{invoice.method === "manual" ? copy.manualHint : copy.confirmHint}</p>
+          <p className="fine-print">
+            {invoice.method === "deposit" ? copy.depositHint : invoice.method === "manual" ? copy.manualHint : copy.confirmHint}
+          </p>
           {invoice.status === "needs_review" ? <p>{copy.reviewSent}</p> : null}
           {invoice.status === "pending" ? (
             <button className="text-button" type="button" disabled={busy} onClick={() => void cancelOrder()}>

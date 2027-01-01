@@ -874,6 +874,8 @@ html[lang="zh-Hant"] .wordmark {
 }
 
 .billing-invoice p { overflow-wrap: anywhere; }
+.billing-deposit, .billing-wallet-pay { display: grid; gap: 0.45rem; margin: 0.8rem 0; }
+.billing-deposit code { overflow-wrap: anywhere; }
 
 .finance-grid { grid-template-columns: 1fr 1fr; padding: 2.5rem max(1.25rem, 6vw) 4rem; }
 

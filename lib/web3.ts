@@ -3,13 +3,14 @@ import { cryptoAssets, type CryptoAssetId } from "@/lib/crypto";
 const storageKey = "mattix-web3-sub";
 const ethereumAsset = cryptoAssets[0];
 
-export type WalletKind = "metamask" | "trust";
+export type WalletKind = "metamask" | "trust" | "coinbase" | "walletconnect";
 
 export type EthereumProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
   isMetaMask?: boolean;
   isTrust?: boolean;
   isTrustWallet?: boolean;
+  isCoinbaseWallet?: boolean;
   providers?: EthereumProvider[];
 };
 
@@ -42,13 +43,18 @@ function browserWindow() {
 
 function matches(kind: WalletKind, rdns: string, name: string) {
   if (kind === "metamask") return rdns === "io.metamask" || name.includes("metamask");
-  return rdns === "com.trustwallet.app" || name.includes("trust wallet") || name === "trust";
+  if (kind === "coinbase") return rdns.includes("coinbase") || name.includes("coinbase");
+  if (kind === "trust") return rdns === "com.trustwallet.app" || name.includes("trust wallet") || name === "trust";
+  return false;
 }
 
 function matchesInjected(kind: WalletKind, provider: EthereumProvider) {
   const trust = Boolean(provider.isTrust || provider.isTrustWallet);
+  const coinbase = Boolean(provider.isCoinbaseWallet);
   if (kind === "trust") return trust;
-  return Boolean(provider.isMetaMask) && !trust;
+  if (kind === "coinbase") return coinbase;
+  if (kind === "metamask") return Boolean(provider.isMetaMask) && !trust && !coinbase;
+  return false;
 }
 
 export function discoverWallet(kind: WalletKind) {
@@ -102,7 +108,7 @@ async function ensureEthereum(provider: EthereumProvider) {
   }
 }
 
-export async function sendEth(provider: EthereumProvider, baseUnits: string) {
+export async function sendEth(provider: EthereumProvider, baseUnits: string, to: string = ethereumAsset.address) {
   const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
   const account = accounts[0];
   if (!account) throw Object.assign(new Error("No account"), { code: 4001 });
@@ -116,12 +122,47 @@ export async function sendEth(provider: EthereumProvider, baseUnits: string) {
     params: [
       {
         from: account,
-        to: ethereumAsset.address,
+        to,
         value: `0x${value.toString(16)}`,
       },
     ],
   })) as string;
   return { account, hash };
+}
+
+export function walletConnectProjectId() {
+  return process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || "";
+}
+
+export async function connectWallet(kind: WalletKind) {
+  if (kind !== "walletconnect") return discoverWallet(kind);
+  const projectId = walletConnectProjectId();
+  if (!projectId) return null;
+  const { EthereumProvider } = await import("@walletconnect/ethereum-provider");
+  const provider = await EthereumProvider.init({
+    projectId,
+    optionalChains: [1],
+    showQrModal: true,
+    methods: [
+      "eth_sendTransaction",
+      "eth_requestAccounts",
+      "eth_accounts",
+      "eth_getBalance",
+      "personal_sign",
+      "wallet_switchEthereumChain",
+      "wallet_addEthereumChain",
+    ],
+    events: ["chainChanged", "accountsChanged"],
+    rpcMap: { 1: "https://cloudflare-eth.com" },
+    metadata: {
+      name: "Mattix",
+      description: "Mattix Finance credit top-up",
+      url: window.location.origin,
+      icons: [`${window.location.origin}/favicon.ico`],
+    },
+  });
+  await provider.connect();
+  return provider as unknown as EthereumProvider;
 }
 
 export async function sendSol(baseUnits: string) {
@@ -157,6 +198,8 @@ export function walletOpenUrl(kind: WalletKind) {
     const url = new URL(page);
     return `https://metamask.app.link/dapp/${url.host}${url.pathname}${url.search}`;
   }
+  if (kind === "coinbase") return `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(page)}`;
+  if (kind === "walletconnect") return "https://walletconnect.com/explorer?type=wallet";
   return `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(page)}`;
 }
 

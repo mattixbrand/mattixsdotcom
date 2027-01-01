@@ -271,7 +271,7 @@ export async function listInvoices(uid: string) {
 export async function createInvoice(uid: string, packId: string, assetId: string, method: string, country = "XX") {
   const pack = getPack(packId);
   if (!pack) return null;
-  if (method !== "crypto" && method !== "manual") return null;
+  if (method !== "crypto" && method !== "manual" && method !== "deposit") return null;
   const [, , tax] = await Promise.all([ensureAccount(uid), expireOpenOrders(uid), quoteTax(country, Math.round(pack.usd * 100))]);
   const totalUsd = tax.totalCents / 100;
 
@@ -284,14 +284,14 @@ export async function createInvoice(uid: string, packId: string, assetId: string
 
   const id = randomUUID();
   const publicId = publicOrderId();
-  const hours = method === "manual" ? manualInvoiceHours : invoiceHours;
+  const hours = method === "manual" || method === "deposit" ? manualInvoiceHours : invoiceHours;
   const expires = new Date(Date.now() + hours * 60 * 60 * 1000);
 
-  if (method === "manual") {
+  if (method === "manual" || method === "deposit") {
     await db.query(
       `INSERT INTO billing_invoices
         (id, public_id, uid, kind, pack_id, method, usd_cents, credits, days, asset, address, amount_units, amount_display, status, expires_at, country, jurisdiction, tax_cents, tax_name, tax_id, subtotal_cents)
-       VALUES ($1,$2,$3,$4,$5,'manual',$6,$7,$8,'','',$9,$10,'pending',$11,$12,$13,$14,$15,$16,$17)`,
+       VALUES ($1,$2,$3,$4,$5,$18,$6,$7,$8,'','',$9,$10,'pending',$11,$12,$13,$14,$15,$16,$17)`,
       [
         id,
         publicId,
@@ -310,9 +310,10 @@ export async function createInvoice(uid: string, packId: string, assetId: string
         tax.taxName,
         tax.taxId,
         tax.subtotalCents,
+        method,
       ],
     );
-    await audit(uid, "order-created", uid, id, `${publicId} manual ${pack.id}`);
+    await audit(uid, "order-created", uid, id, `${publicId} ${method} ${pack.id}`);
     await invalidateAccountCache(uid);
     return {
       invoice: {
@@ -320,7 +321,7 @@ export async function createInvoice(uid: string, packId: string, assetId: string
         publicId,
         kind: pack.kind,
         packId: pack.id,
-        method: "manual",
+        method,
         usd: totalUsd.toFixed(2),
         credits: pack.credits,
         asset: "",
@@ -494,7 +495,7 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
     return { ok: false as const, error: "expired" };
   }
 
-  if ((invoice.method ?? "crypto") === "manual") {
+  if ((invoice.method ?? "crypto") === "manual" || invoice.method === "deposit") {
     const reference = txHash.trim();
     if (reference.length < 4) return { ok: false as const, error: "confirm" };
     await db.query(
@@ -503,7 +504,7 @@ export async function confirmInvoice(uid: string, invoiceId: string, txHash: str
        WHERE id = $1`,
       [invoice.id, reference, senderAddress.trim() || null],
     );
-    await audit(uid, "manual-submitted", uid, invoice.id, reference);
+    await audit(uid, invoice.method === "deposit" ? "deposit-submitted" : "manual-submitted", uid, invoice.id, reference);
     await invalidateAccountCache(uid);
     return { ok: true as const, review: true as const, account: await ensureAccount(uid) };
   }
